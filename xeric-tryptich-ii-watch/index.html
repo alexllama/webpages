@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xeric Triptych II — Wandering Hours Satellite Timepiece</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            horology: ['Playfair Display', 'Cinzel', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ==========================================================================
+       CASE METALS & HOROLOGICAL THEME TOKENS
+       ========================================================================== */
+    :root {
+      /* Default: Midnight Black PVD Case + Ocean Blue Dial */
+      --case-outer: linear-gradient(145deg, #475569 0%, #1e293b 35%, #020617 75%, #334155 100%);
+      --bezel-ring: linear-gradient(135deg, #64748b 0%, #0f172a 50%, #020617 85%, #1e293b 100%);
+      --bridge-stop-1: #fde6d8;
+      --bridge-stop-2: #e3a179;
+      --bridge-stop-3: #a8623c;
+      --bridge-stop-4: #f3c4a6;
+      --bridge-stroke: #5c2d14;
+      --disc-stop-1: #262c3a;
+      --disc-stop-2: #11151f;
+      --disc-stop-3: #07090e;
+      --dial-blue-center: #0e5f99;
+      --dial-blue-mid: #083963;
+      --dial-blue-edge: #031528;
+      --numeral-fill: #f8fafc;
+      --disc-numeral-fill: #f8fafc;
+      --minute-numeral-fill: #f8fafc;
+      --minute-track-bg: rgba(8, 12, 20, 0.86);
+      --minute-track-stroke: rgba(227, 161, 121, 0.35);
+      --outer-tick-fill: #f8fafc;
+      --outer-tick-stroke: rgba(248, 250, 252, 0.55);
+      --numeral-glow: none;
+      --sec-tip: #38bdf8;
+    }
+
+    /* Case Finishes */
+    body[data-case="midnight"] {
+      --case-outer: linear-gradient(145deg, #475569 0%, #1e293b 35%, #020617 75%, #334155 100%);
+      --bezel-ring: linear-gradient(135deg, #64748b 0%, #0f172a 50%, #020617 85%, #1e293b 100%);
+    }
+
+    body[data-case="rosegold"] {
+      --case-outer: linear-gradient(145deg, #fde6d8 0%, #e5a982 28%, #9c5a36 65%, #f3c6a8 100%);
+      --bezel-ring: linear-gradient(135deg, #fff1e8 0%, #d4946c 45%, #7c4223 80%, #eab696 100%);
+    }
+
+    body[data-case="steel"] {
+      --case-outer: linear-gradient(145deg, #f8fafc 0%, #cbd5e1 30%, #475569 68%, #e2e8f0 100%);
+      --bezel-ring: linear-gradient(135deg, #ffffff 0%, #94a3b8 48%, #334155 82%, #cbd5e1 100%);
+    }
+
+    /* ==========================================================================
+       DIAL & HARDWARE PRESETS (FROM REFERENCE COLLECTION)
+       ========================================================================== */
+    /* 1. Rose Gold Ocean (Deep Ocean Guilloché + Rose Gold Hardware) */
+    body[data-theme="ocean"] {
+      --dial-blue-center: #0e5f99;
+      --dial-blue-mid: #083963;
+      --dial-blue-edge: #031528;
+      --bridge-stop-1: #fde6d8;
+      --bridge-stop-2: #e3a179;
+      --bridge-stop-3: #a8623c;
+      --bridge-stop-4: #f3c4a6;
+      --bridge-stroke: #5c2d14;
+      --disc-stop-1: #262c3a;
+      --disc-stop-2: #11151f;
+      --disc-stop-3: #07090e;
+      --disc-numeral-fill: #f8fafc;
+      --minute-numeral-fill: #f8fafc;
+      --minute-track-bg: rgba(8, 12, 20, 0.86);
+      --minute-track-stroke: rgba(227, 161, 121, 0.4);
+      --outer-tick-fill: #f8fafc;
+      --outer-tick-stroke: rgba(248, 250, 252, 0.55);
+      --sec-tip: #38bdf8;
+    }
+
+    /* 2. Ice Blue (Light Glacier Blue Dial + Teal Discs + Silver Bridge) */
+    body[data-theme="iceblue"] {
+      --dial-blue-center: #bae6fd;
+      --dial-blue-mid: #7dd3fc;
+      --dial-blue-edge: #38bdf8;
+      --bridge-stop-1: #ffffff;
+      --bridge-stop-2: #cbd5e1;
+      --bridge-stop-3: #64748b;
+      --bridge-stop-4: #e2e8f0;
+      --bridge-stroke: #334155;
+      --disc-stop-1: #164e63;
+      --disc-stop-2: #0e3a4c;
+      --disc-stop-3: #082431;
+      --disc-numeral-fill: #f8fafc;
+      --minute-numeral-fill: #0f172a;
+      --minute-track-bg: rgba(224, 242, 254, 0.78);
+      --minute-track-stroke: rgba(15, 23, 42, 0.25);
+      --outer-tick-fill: #0f172a;
+      --outer-tick-stroke: rgba(15, 23, 42, 0.45);
+      --sec-tip: #0284c7;
+    }
+
+    /* 3. Slate Blue (Gunmetal Grey Dial + Navy Discs + Silver Bridge) */
+    body[data-theme="slateblue"] {
+      --dial-blue-center: #64748b;
+      --dial-blue-mid: #475569;
+      --dial-blue-edge: #1e293b;
+      --bridge-stop-1: #ffffff;
+      --bridge-stop-2: #cbd5e1;
+      --bridge-stop-3: #64748b;
+      --bridge-stop-4: #e2e8f0;
+      --bridge-stroke: #1e293b;
+      --disc-stop-1: #1e3a8a;
+      --disc-stop-2: #172554;
+      --disc-stop-3: #0b132b;
+      --disc-numeral-fill: #f8fafc;
+      --minute-numeral-fill: #f8fafc;
+      --minute-track-bg: rgba(15, 23, 42, 0.85);
+      --minute-track-stroke: rgba(203, 213, 225, 0.35);
+      --outer-tick-fill: #f8fafc;
+      --outer-tick-stroke: rgba(248, 250, 252, 0.5);
+      --sec-tip: #38bdf8;
+    }
+
+    /* 4. 3-Eyed Panda (Crisp White Guilloché Dial + Jet Black Discs & Minute Track) */
+    body[data-theme="panda"] {
+      --dial-blue-center: #ffffff;
+      --dial-blue-mid: #f1f5f9;
+      --dial-blue-edge: #cbd5e1;
+      --bridge-stop-1: #ffffff;
+      --bridge-stop-2: #cbd5e1;
+      --bridge-stop-3: #475569;
+      --bridge-stop-4: #e2e8f0;
+      --bridge-stroke: #1e293b;
+      --disc-stop-1: #27272a;
+      --disc-stop-2: #18181b;
+      --disc-stop-3: #09090b;
+      --disc-numeral-fill: #ffffff;
+      --minute-numeral-fill: #ffffff;
+      --minute-track-bg: rgba(9, 9, 11, 0.94);
+      --minute-track-stroke: rgba(148, 163, 184, 0.45);
+      --outer-tick-fill: #0f172a;
+      --outer-tick-stroke: rgba(15, 23, 42, 0.55);
+      --sec-tip: #ef4444;
+    }
+
+    /* 5. Emerald Green (Rich Forest Emerald Dial + Black Discs + Silver Bridge) */
+    body[data-theme="emerald"] {
+      --dial-blue-center: #10b981;
+      --dial-blue-mid: #065f46;
+      --dial-blue-edge: #022c22;
+      --bridge-stop-1: #ffffff;
+      --bridge-stop-2: #cbd5e1;
+      --bridge-stop-3: #475569;
+      --bridge-stop-4: #e2e8f0;
+      --bridge-stroke: #064e3b;
+      --disc-stop-1: #1f2937;
+      --disc-stop-2: #111827;
+      --disc-stop-3: #030712;
+      --disc-numeral-fill: #f8fafc;
+      --minute-numeral-fill: #f8fafc;
+      --minute-track-bg: rgba(3, 7, 18, 0.88);
+      --minute-track-stroke: rgba(52, 211, 153, 0.35);
+      --outer-tick-fill: #f8fafc;
+      --outer-tick-stroke: rgba(248, 250, 252, 0.55);
+      --sec-tip: #34d399;
+    }
+
+    /* 6. Royal Purple (Deep Amethyst Guilloché + Dark Plum Discs + Silver Bridge) */
+    body[data-theme="purple"] {
+      --dial-blue-center: #7e22ce;
+      --dial-blue-mid: #581c87;
+      --dial-blue-edge: #2e1065;
+      --bridge-stop-1: #ffffff;
+      --bridge-stop-2: #cbd5e1;
+      --bridge-stop-3: #475569;
+      --bridge-stop-4: #e2e8f0;
+      --bridge-stroke: #3b0764;
+      --disc-stop-1: #2e1065;
+      --disc-stop-2: #1e0944;
+      --disc-stop-3: #0f0424;
+      --disc-numeral-fill: #f8fafc;
+      --minute-numeral-fill: #f8fafc;
+      --minute-track-bg: rgba(15, 4, 36, 0.88);
+      --minute-track-stroke: rgba(192, 132, 252, 0.38);
+      --outer-tick-fill: #f8fafc;
+      --outer-tick-stroke: rgba(248, 250, 252, 0.55);
+      --sec-tip: #c084fc;
+    }
+
+    /* 7. Copper Brown (Warm Cognac/Copper Dial + Espresso Discs + Silver Bridge) */
+    body[data-theme="copper"] {
+      --dial-blue-center: #b46941;
+      --dial-blue-mid: #7c3f20;
+      --dial-blue-edge: #3e1c0b;
+      --bridge-stop-1: #ffffff;
+      --bridge-stop-2: #cbd5e1;
+      --bridge-stop-3: #475569;
+      --bridge-stop-4: #e2e8f0;
+      --bridge-stroke: #431407;
+      --disc-stop-1: #291811;
+      --disc-stop-2: #1a0e09;
+      --disc-stop-3: #0c0604;
+      --disc-numeral-fill: #f8fafc;
+      --minute-numeral-fill: #f8fafc;
+      --minute-track-bg: rgba(12, 6, 4, 0.88);
+      --minute-track-stroke: rgba(251, 191, 36, 0.35);
+      --outer-tick-fill: #f8fafc;
+      --outer-tick-stroke: rgba(248, 250, 252, 0.55);
+      --sec-tip: #38bdf8;
+    }
+
+    /* 8. Turquoise Stone (Vibrant Turquoise Dial + Black Discs & Track + Silver Bridge) */
+    body[data-theme="turquoise"] {
+      --dial-blue-center: #22d3ee;
+      --dial-blue-mid: #0891b2;
+      --dial-blue-edge: #164e63;
+      --bridge-stop-1: #ffffff;
+      --bridge-stop-2: #cbd5e1;
+      --bridge-stop-3: #475569;
+      --bridge-stop-4: #e2e8f0;
+      --bridge-stroke: #0f172a;
+      --disc-stop-1: #27272a;
+      --disc-stop-2: #18181b;
+      --disc-stop-3: #09090b;
+      --disc-numeral-fill: #ffffff;
+      --minute-numeral-fill: #ffffff;
+      --minute-track-bg: rgba(9, 9, 11, 0.94);
+      --minute-track-stroke: rgba(34, 211, 238, 0.45);
+      --outer-tick-fill: #0f172a;
+      --outer-tick-stroke: rgba(15, 23, 42, 0.55);
+      --sec-tip: #22d3ee;
+    }
+
+    #turquoiseVeins {
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    body[data-theme="turquoise"]:not(.lume-active) #turquoiseVeins {
+      opacity: 1;
+    }
+
+    /* Super-LumiNova Night Mode (Overrides Dial & Numerals) */
+    body.lume-active {
+      --dial-blue-center: #031321;
+      --dial-blue-mid: #020a13;
+      --dial-blue-edge: #010408;
+      --disc-stop-1: #09131e;
+      --disc-stop-2: #050b12;
+      --disc-stop-3: #020508;
+      --minute-track-bg: rgba(2, 6, 12, 0.94);
+      --disc-numeral-fill: #38bdf8;
+      --minute-numeral-fill: #38bdf8;
+      --outer-tick-fill: #38bdf8;
+      --outer-tick-stroke: rgba(56, 189, 248, 0.45);
+      --numeral-glow: drop-shadow(0 0 6px rgba(56, 189, 248, 0.95)) drop-shadow(0 0 14px rgba(14, 165, 233, 0.65));
+      --sec-tip: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 40%, #141a29 0%, #060911 100%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      transition: background 0.5s ease;
+    }
+
+    body.lume-active {
+      background: radial-gradient(circle at 50% 40%, #040d17 0%, #010204 100%);
+    }
+
+    /* ==========================================================================
+       WATCH CASE & DIAL CHASSIS (MAXIMIZED VIEWPORT FIT)
+       ========================================================================== */
+    .watch-assembly {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100vh;
+      padding: 0.75rem;
+    }
+
+    /* Circular Watch Chassis filling as much of the screen as possible */
+    .watch-case {
+      position: relative;
+      width: min(94vw, 94vh);
+      height: min(94vw, 94vh);
+      border-radius: 50%;
+      background: var(--case-outer);
+      padding: clamp(14px, 2.5vmin, 26px);
+      box-shadow:
+        0 35px 70px -15px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(255, 255, 255, 0.2),
+        inset 0 4px 12px rgba(255, 255, 255, 0.6),
+        inset 0 -8px 18px rgba(0, 0, 0, 0.75);
+      z-index: 5;
+      transition: background 0.4s ease;
+    }
+
+    /* Stepped Polished Bezel */
+    .watch-bezel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--bezel-ring);
+      padding: clamp(10px, 1.8vmin, 18px);
+      box-shadow:
+        inset 0 2px 6px rgba(255, 255, 255, 0.55),
+        inset 0 -4px 12px rgba(0, 0, 0, 0.85),
+        0 4px 12px rgba(0, 0, 0, 0.65);
+      position: relative;
+    }
+
+    /* Dial Chamber */
+    .watch-dial {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(
+        circle at 46% 48%,
+        var(--dial-blue-center) 0%,
+        var(--dial-blue-mid) 56%,
+        var(--dial-blue-edge) 100%
+      );
+      box-shadow: inset 0 10px 30px rgba(0, 0, 0, 0.95);
+    }
+
+    /* Full Vector Horological SVG */
+    .dial-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .lume-numeral {
+      fill: var(--disc-numeral-fill);
+      filter: var(--numeral-glow);
+      transition: fill 0.4s ease, filter 0.4s ease;
+    }
+
+    .minute-numeral {
+      fill: var(--minute-numeral-fill);
+      filter: var(--numeral-glow);
+      transition: fill 0.4s ease, filter 0.4s ease;
+    }
+
+    .outer-tick-tri {
+      fill: var(--outer-tick-fill);
+      transition: fill 0.4s ease;
+    }
+
+    .outer-tick-line {
+      stroke: var(--outer-tick-stroke);
+      transition: stroke 0.4s ease;
+    }
+
+    /* Domed Sapphire Crystal Glare Overlay */
+    .sapphire-crystal {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.05) 35%, transparent 62%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, transparent 45%, rgba(56, 189, 248, 0.06) 85%, rgba(255, 255, 255, 0.14) 100%);
+      box-shadow:
+        inset 0 0 22px rgba(255, 255, 255, 0.18),
+        inset 0 2px 5px rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.4s ease;
+    }
+
+    body.lume-active .sapphire-crystal {
+      opacity: 0.3;
+    }
+
+    /* Translucent Top-Left Brand Link */
+    .brand-link {
+      position: fixed;
+      top: 1rem;
+      left: 1rem;
+      z-index: 50;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(248, 250, 252, 0.9);
+      text-decoration: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    .brand-link:hover {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    /* Translucent Top-Right Settings Toggle & Expandable Dropdown */
+    .settings-wrapper {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.5rem;
+    }
+
+    .settings-toggle-btn {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(248, 250, 252, 0.85);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    .settings-toggle-btn:hover {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(255, 255, 255, 0.32);
+      color: #ffffff;
+    }
+
+    .settings-dropdown {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.85);
+      transform-origin: top right;
+      transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s;
+    }
+
+    .settings-dropdown.collapsed {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.96);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .swatch-btn.active {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px #fbbf24;
+    }
+
+    .preset-btn.active {
+      border-color: #fbbf24;
+      background: rgba(251, 191, 36, 0.14);
+      color: #fef3c7;
+    }
+  </style>
+</head>
+
+<body data-case="midnight" data-theme="ocean" class="overflow-hidden">
+
+  <!-- ==========================================================================
+       TOP-LEFT XERIC LOGO & COLLECTION LINK
+       ========================================================================== -->
+  <a href="https://www.xeric.com/collections/triptych-ii-automatic-wandering-hours-watches"
+     target="_blank"
+     rel="noopener noreferrer"
+     class="brand-link group"
+     title="Explore Xeric Triptych II Automatic Wandering Hours Watches">
+    <img src="https://www.xeric.com/cdn/shop/files/Xeric-BlackCircle-Logo-WhiteLetters.png?v=1613674757&width=200"
+         alt="Xeric Logo"
+         onerror="this.onerror=null; this.src='https://placehold.co/64x64/0f172a/f8fafc?text=XERIC';"
+         class="w-9 h-9 rounded-full object-contain shrink-0 border border-white/20 bg-black/80" />
+    <div class="flex flex-col leading-tight">
+      <span class="font-horology font-bold tracking-[0.2em] text-xs uppercase text-slate-100">XERIC</span>
+      <span class="font-mono text-[9px] tracking-wider uppercase text-slate-400 group-hover:text-slate-200 transition-colors">Triptych II ↗</span>
+    </div>
+  </a>
+
+  <!-- ==========================================================================
+       TOP-RIGHT TRANSLUCENT SETTINGS TOGGLE & EXPANDABLE TOOLBAR
+       ========================================================================== -->
+  <div class="settings-wrapper">
+    <button id="settingsToggleBtn" class="settings-toggle-btn p-2.5 rounded-full cursor-pointer flex items-center justify-center" title="Toggle Settings" aria-label="Toggle Settings">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+      </svg>
+    </button>
+
+    <div id="settingsDropdown" class="settings-dropdown collapsed p-3.5 rounded-2xl flex flex-col gap-3 w-[245px]">
+      <!-- Case Material Swatches -->
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-[11px] font-mono uppercase tracking-wider text-slate-300">Case Finish</span>
+        <div class="flex items-center gap-2">
+          <button data-finish="midnight" class="swatch-btn active w-5 h-5 rounded-full border border-white/40 cursor-pointer" style="background: linear-gradient(135deg, #475569, #020617);" title="Midnight Black PVD"></button>
+          <button data-finish="rosegold" class="swatch-btn w-5 h-5 rounded-full border border-white/30 cursor-pointer" style="background: linear-gradient(135deg, #fde6d8, #b46941);" title="18k Rose Gold"></button>
+          <button data-finish="steel" class="swatch-btn w-5 h-5 rounded-full border border-white/30 cursor-pointer" style="background: linear-gradient(135deg, #f8fafc, #64748b);" title="Brushed Stainless Steel"></button>
+        </div>
+      </div>
+
+      <div class="h-[1px] bg-slate-700/60 w-full"></div>
+
+      <!-- Collection Colorway Presets -->
+      <div class="flex flex-col gap-1.5">
+        <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Edition Presets</span>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button data-preset="ocean" data-default-case="midnight" class="preset-btn active px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 text-[11px] font-sans font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer transition text-left">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background: radial-gradient(circle, #0e5f99, #031528);"></span>
+            <span class="truncate">Ocean Gold</span>
+          </button>
+          <button data-preset="iceblue" data-default-case="steel" class="preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 text-[11px] font-sans font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer transition text-left">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background: radial-gradient(circle, #bae6fd, #38bdf8);"></span>
+            <span class="truncate">Ice Blue</span>
+          </button>
+          <button data-preset="slateblue" data-default-case="steel" class="preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 text-[11px] font-sans font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer transition text-left">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background: radial-gradient(circle, #64748b, #1e3a8a);"></span>
+            <span class="truncate">Slate Blue</span>
+          </button>
+          <button data-preset="panda" data-default-case="steel" class="preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 text-[11px] font-sans font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer transition text-left">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background: linear-gradient(135deg, #ffffff 50%, #09090b 50%);"></span>
+            <span class="truncate">3-Eyed Panda</span>
+          </button>
+          <button data-preset="emerald" data-default-case="steel" class="preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 text-[11px] font-sans font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer transition text-left">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background: radial-gradient(circle, #10b981, #022c22);"></span>
+            <span class="truncate">Emerald</span>
+          </button>
+          <button data-preset="copper" data-default-case="steel" class="preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 text-[11px] font-sans font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer transition text-left">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background: radial-gradient(circle, #b46941, #3e1c0b);"></span>
+            <span class="truncate">Copper Cognac</span>
+          </button>
+          <button data-preset="turquoise" data-default-case="steel" class="preset-btn px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700 text-[11px] font-sans font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer transition text-left">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-white/30" style="background: radial-gradient(circle, #22d3ee, #0891b2);"></span>
+            <span class="truncate">Turquoise</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="h-[1px] bg-slate-700/60 w-full"></div>
+
+      <!-- Speed Selector (1x Live, 60x Fast, 600x Geneva Demo) -->
+      <button id="speedBtn" class="w-full px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-xs font-mono font-semibold text-sky-300 cursor-pointer transition text-center">
+        SPEED: 1x
+      </button>
+
+      <!-- Super-LumiNova Toggle -->
+      <button id="lumeBtn" class="w-full px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-xs font-mono font-semibold text-cyan-300 flex items-center justify-center gap-2 cursor-pointer transition">
+        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+        LUME MODE
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       CENTERPIECE: XERIC TRIPTYCH II WANDERING HOURS WATCH (FULL VIEWPORT)
+       ========================================================================== -->
+  <main class="watch-assembly">
+    <!-- Main Watch Case -->
+    <div class="watch-case">
+      <div class="watch-bezel">
+        <div class="watch-dial">
+          <!-- Complete Horological SVG Dial & Kinematics -->
+          <svg id="triptychSvg" class="dial-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Metallic Bridge & Disc Rim Gradient -->
+              <linearGradient id="metalBridgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color: var(--bridge-stop-1)"/>
+                <stop offset="35%" style="stop-color: var(--bridge-stop-2)"/>
+                <stop offset="70%" style="stop-color: var(--bridge-stop-3)"/>
+                <stop offset="100%" style="stop-color: var(--bridge-stop-4)"/>
+              </linearGradient>
+
+              <!-- Satellite Disc Surface Gradient -->
+              <radialGradient id="discSurfaceGrad" cx="40%" cy="35%" r="65%">
+                <stop offset="0%" style="stop-color: var(--disc-stop-1)"/>
+                <stop offset="65%" style="stop-color: var(--disc-stop-2)"/>
+                <stop offset="100%" style="stop-color: var(--disc-stop-3)"/>
+              </radialGradient>
+
+              <!-- Metallic Rose Gold / Bridge Gradient -->
+              <linearGradient id="metalBridgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fde6d8"/>
+                <stop offset="35%" stop-color="#e3a179"/>
+                <stop offset="70%" stop-color="#a8623c"/>
+                <stop offset="100%" stop-color="#f3c4a6"/>
+              </linearGradient>
+
+              <!-- Satellite Disc Charcoal Gradient -->
+              <radialGradient id="discSurfaceGrad" cx="40%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#262c3a"/>
+                <stop offset="65%" stop-color="#11151f"/>
+                <stop offset="100%" stop-color="#07090e"/>
+              </radialGradient>
+
+              <!-- Drop Shadow for Elevated Carousel & Discs -->
+              <filter id="horologyShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity="0.72"/>
+              </filter>
+
+              <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+                <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.65"/>
+              </filter>
+            </defs>
+
+            <!-- 1. GUILLOCHÉ DIAL BASE -->
+            <circle cx="200" cy="200" r="196" fill="url(#guillochePattern)"/>
+            <circle cx="200" cy="200" r="196" fill="url(#dialSheen)"/>
+
+            <!-- Natural Turquoise Stone Mineral Veining & Matrix (Visible on Turquoise Edition) -->
+            <g id="turquoiseVeins" pointer-events="none">
+              <path d="M 38,145 Q 68,158 84,132 T 118,108 M 52,258 Q 88,242 104,274 T 142,315 M 162,48 Q 184,78 214,62 M 155,342 Q 192,324 218,354 M 74,195 Q 92,208 82,226"
+                    fill="none" stroke="#083344" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
+              <path d="M 45,172 Q 62,165 72,182 M 112,295 Q 128,284 136,304 M 185,32 Q 202,48 194,65 M 228,365 Q 245,352 254,368"
+                    fill="none" stroke="#67e8f9" stroke-width="1.1" stroke-linecap="round" opacity="0.5"/>
+              <circle cx="62" cy="148" r="2.2" fill="#083344" opacity="0.65"/>
+              <circle cx="96" cy="285" r="2.8" fill="#083344" opacity="0.55"/>
+              <circle cx="132" cy="72" r="1.9" fill="#083344" opacity="0.6"/>
+              <circle cx="188" cy="348" r="2.5" fill="#083344" opacity="0.6"/>
+              <circle cx="48" cy="228" r="1.8" fill="#083344" opacity="0.55"/>
+              <circle cx="118" cy="328" r="2.1" fill="#083344" opacity="0.5"/>
+            </g>
+
+            <!-- Subtle Center Under-Carousel Mechanical Gear Wheel -->
+            <g opacity="0.45">
+              <circle cx="200" cy="200" r="46" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5"/>
+              <circle cx="200" cy="200" r="38" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="4 3"/>
+            </g>
+
+            <!-- 2. OUTER CHAPTER RING (60-SECOND TRACK) -->
+            <g id="outerChapterRing"></g>
+
+            <!-- 3. XERIC 'X' EMBLEM AT 9 O'CLOCK -->
+            <g transform="translate(68, 200)" filter="url(#softShadow)">
+              <!-- Mirrored Crescent / Hyperbolic Xeric Logo -->
+              <path d="M -14,-11 C -5,-11 -2,-4 -2,0 C -2,4 -5,11 -14,11 L -14,7.5 C -8,7.5 -5.5,3 -5.5,0 C -5.5,-3 -8,-7.5 -14,-7.5 Z" fill="url(#metalBridgeGrad)"/>
+              <path d="M 14,-11 C 5,-11 2,-4 2,0 C 2,4 5,11 14,11 L 14,7.5 C 8,7.5 5.5,3 5.5,0 C 5.5,-3 8,-7.5 14,-7.5 Z" fill="url(#metalBridgeGrad)"/>
+            </g>
+
+            <!-- 4. RIGHT-HAND RETROGRADE MINUTE SCALE (00 TO 60, -60° TO +60°) -->
+            <g id="minuteArcTrack">
+              <!-- Crescent Background Sector for Minute Track -->
+              <path d="M 271.5,76.2 A 143,143 0 0,1 271.5,323.8 L 293.0,361.1 A 186,186 0 0,0 293.0,38.9 Z"
+                    style="fill: var(--minute-track-bg); stroke: var(--minute-track-stroke);"
+                    stroke-width="1"/>
+              <!-- Minute Ticks & Numerals Generated Dynamically via JS -->
+              <g id="minuteScaleMarks"></g>
+            </g>
+
+            <!-- 5. TRIPARTITE WANDERING-HOURS SATELLITE CAROUSEL -->
+            <g id="satelliteSystem" filter="url(#horologyShadow)">
+              
+              <!-- Three Satellite Hour Discs (Positioned & Rotated Clockwise by JS) -->
+              <!-- Disc 0: Hours 1, 4, 7, 10 -->
+              <g id="discGroup0"></g>
+              <!-- Disc 1: Hours 2, 5, 8, 11 -->
+              <g id="discGroup1"></g>
+              <!-- Disc 2: Hours 3, 6, 9, 12 -->
+              <g id="discGroup2"></g>
+
+              <!-- Three-Armed Skeletonized Carousel Bridge -->
+              <g id="carouselBridge">
+                <!-- Arms at 0°, 120°, 240° in local carousel coordinates -->
+                <g transform="rotate(0)">
+                  <path d="M 0,-13 L 76,-9 L 76,9 L 0,13 Z" fill="url(#metalBridgeGrad)" style="stroke: var(--bridge-stroke);" stroke-width="0.8"/>
+                  <rect x="22" y="-4" width="38" height="8" rx="4" fill="#0b1322" style="stroke: var(--bridge-stroke);" stroke-width="0.7"/>
+                </g>
+                <g transform="rotate(120)">
+                  <path d="M 0,-13 L 76,-9 L 76,9 L 0,13 Z" fill="url(#metalBridgeGrad)" style="stroke: var(--bridge-stroke);" stroke-width="0.8"/>
+                  <rect x="22" y="-4" width="38" height="8" rx="4" fill="#0b1322" style="stroke: var(--bridge-stroke);" stroke-width="0.7"/>
+                </g>
+                <g transform="rotate(240)">
+                  <path d="M 0,-13 L 76,-9 L 76,9 L 0,13 Z" fill="url(#metalBridgeGrad)" style="stroke: var(--bridge-stroke);" stroke-width="0.8"/>
+                  <rect x="22" y="-4" width="38" height="8" rx="4" fill="#0b1322" style="stroke: var(--bridge-stroke);" stroke-width="0.7"/>
+                </g>
+
+                <!-- Three Satellite Pivot Hub Caps (with 3-hole Maltese/Geneva detailing) -->
+                <g transform="translate(76, 0)">
+                  <circle cx="0" cy="0" r="14.5" fill="url(#metalBridgeGrad)" style="stroke: var(--bridge-stroke);" stroke-width="1"/>
+                  <circle cx="0" cy="0" r="10.5" fill="none" style="stroke: var(--bridge-stroke);" stroke-width="0.7"/>
+                  <circle cx="5" cy="0" r="2.2" fill="#1e293b"/>
+                  <circle cx="-2.5" cy="4.33" r="2.2" fill="#1e293b"/>
+                  <circle cx="-2.5" cy="-4.33" r="2.2" fill="#1e293b"/>
+                </g>
+                <g transform="rotate(120) translate(76, 0)">
+                  <circle cx="0" cy="0" r="14.5" fill="url(#metalBridgeGrad)" style="stroke: var(--bridge-stroke);" stroke-width="1"/>
+                  <circle cx="0" cy="0" r="10.5" fill="none" style="stroke: var(--bridge-stroke);" stroke-width="0.7"/>
+                  <circle cx="5" cy="0" r="2.2" fill="#1e293b"/>
+                  <circle cx="-2.5" cy="4.33" r="2.2" fill="#1e293b"/>
+                  <circle cx="-2.5" cy="-4.33" r="2.2" fill="#1e293b"/>
+                </g>
+                <g transform="rotate(240) translate(76, 0)">
+                  <circle cx="0" cy="0" r="14.5" fill="url(#metalBridgeGrad)" style="stroke: var(--bridge-stroke);" stroke-width="1"/>
+                  <circle cx="0" cy="0" r="10.5" fill="none" style="stroke: var(--bridge-stroke);" stroke-width="0.7"/>
+                  <circle cx="5" cy="0" r="2.2" fill="#1e293b"/>
+                  <circle cx="-2.5" cy="4.33" r="2.2" fill="#1e293b"/>
+                  <circle cx="-2.5" cy="-4.33" r="2.2" fill="#1e293b"/>
+                </g>
+
+                <!-- Central Carousel Hub -->
+                <circle cx="0" cy="0" r="19" fill="url(#metalBridgeGrad)" style="stroke: var(--bridge-stroke);" stroke-width="1"/>
+                <circle cx="0" cy="0" r="13" fill="none" style="stroke: var(--bridge-stroke);" stroke-width="0.8"/>
+              </g>
+            </g>
+
+            <!-- 6. SWEEPING CENTRAL SECONDS HAND -->
+            <g id="secondsHand" transform="translate(200, 200)" filter="url(#softShadow)">
+              <!-- Counterweight Tail (Skeletonized Tear Loop) -->
+              <path d="M 0,10 L -3.5,38 L 0,46 L 3.5,38 Z" fill="none" stroke="url(#metalBridgeGrad)" stroke-width="2"/>
+              <!-- Main Slender Needle Shaft -->
+              <line x1="0" y1="12" x2="0" y2="-152" style="stroke: var(--outer-tick-fill);" stroke-width="1.6" stroke-linecap="round"/>
+              <!-- Luminous Cyan/Blue Arrow Tip -->
+              <polygon points="0,-174 -3.6,-150 0,-154 3.6,-150" fill="var(--sec-tip)"/>
+              <!-- Center Pinion Cap -->
+              <circle cx="0" cy="0" r="5.5" fill="url(#metalBridgeGrad)" style="stroke: var(--bridge-stroke);" stroke-width="0.9"/>
+              <circle cx="0" cy="0" r="2" fill="#1e293b"/>
+            </g>
+          </svg>
+
+          <!-- Domed Sapphire Crystal Reflection -->
+          <div class="sapphire-crystal"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * XERIC TRIPTYCH II — CLOCKWISE WANDERING HOURS SATELLITE KINEMATICS
+     * ============================================================================
+     * Clockwise Carousel Geometry (SVG coordinates where +angles rotate CLOCKWISE):
+     * - Dial center: (200, 200) in a 400x400 SVG coordinate space.
+     * - Right-hand minute track spans 120° from -60° (00 mins, top-right)
+     *   through 0° (30 mins, 3 o'clock) to +60° (60 mins, bottom-right).
+     * - Let H_cont = (hours % 12) + minutes/60 + seconds/3600 (continuous hours in [0, 12)).
+     * - Carousel angle theta_carousel = +120° * H_cont - 60° (increases CLOCKWISE!):
+     *     * At H_cont = 1.00 (1:00): theta_carousel = +60°; Disc 0 (arm +240°) is at 300° ≡ -60° (00 min)!
+     *     * At H_cont = 2.00 (2:00): theta_carousel = +180°; Disc 1 (arm +120°) is at 300° ≡ -60° (00 min)!
+     *     * At H_cont = 3.00 (3:00): theta_carousel = +300°; Disc 2 (arm +0°) is at 300° ≡ -60° (00 min)!
+     *     * At H_cont = 8.47 (8:28): theta_carousel = 120*8.47 - 60 = +956.4° ≡ -123.6°:
+     *         - Disc 1 (2-5-8-11, arm +120°) is at -3.6° (pointing directly at 28 min)!
+     *         - Disc 2 (3-6-9-12, arm +0°) is at -123.6° (~11 o'clock, approaching 00 min clockwise)!
+     *         - Disc 0 (1-4-7-10, arm +240°) is at +116.4° (~7 o'clock, having exited 60 min clockwise)!
+     * - As each disc crosses the 9 o'clock Geneva pin (180° opposite the minute track),
+     *   a smooth Geneva-drive curve indexes the disc +90° clockwise to the next hour!
+     */
+
+    const SATELLITE_RADIUS = 76; // Distance from dial center to each disc pivot
+    const DISC_RADIUS = 50;      // Outer radius of each black hour disc
+
+    // The 3 Satellite Discs arranged for CLOCKWISE progression (1 -> 2 -> 3 -> 4...)
+    const DISCS = [
+      { id: 'discGroup0', armOffsetDeg: 240, hours: [1, 4, 7, 10] },
+      { id: 'discGroup1', armOffsetDeg: 120, hours: [2, 5, 8, 11] },
+      { id: 'discGroup2', armOffsetDeg: 0,   hours: [3, 6, 9, 12] }
+    ];
+
+    // Simulation & UI State
+    const state = {
+      speedMultiplier: 1, // 1 = live, 60 = 1 min/sec, 600 = 10 min/sec
+      simTimeMs: Date.now(),
+      isLume: false
+    };
+
+    /**
+     * Build Outer Chapter Ring (60 indices with diamond/triangle markers every 5s)
+     */
+    function buildOuterChapterRing() {
+      const container = document.getElementById('outerChapterRing');
+      let html = '';
+      for (let i = 0; i < 60; i++) {
+        const deg = i * 6 - 90;
+        const rad = (deg * Math.PI) / 180;
+        const isFive = i % 5 === 0;
+        if (isFive) {
+          const tipR = 185;
+          const baseR = 191;
+          const spread = 1.3 * (Math.PI / 180);
+          const x1 = 200 + tipR * Math.cos(rad);
+          const y1 = 200 + tipR * Math.sin(rad);
+          const x2 = 200 + baseR * Math.cos(rad - spread);
+          const y2 = 200 + baseR * Math.sin(rad - spread);
+          const x3 = 200 + baseR * Math.cos(rad + spread);
+          const y3 = 200 + baseR * Math.sin(rad + spread);
+          html += `<polygon points="${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${x3.toFixed(1)},${y3.toFixed(1)}" class="outer-tick-tri" opacity="0.9"/>`;
+        } else {
+          const r1 = 187;
+          const r2 = 191;
+          const x1 = 200 + r1 * Math.cos(rad);
+          const y1 = 200 + r1 * Math.sin(rad);
+          const x2 = 200 + r2 * Math.cos(rad);
+          const y2 = 200 + r2 * Math.sin(rad);
+          html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="outer-tick-line" stroke-width="1"/>`;
+        }
+      }
+      container.innerHTML = html;
+    }
+
+    /**
+     * Build Right-Hand Retrograde Minute Arc Scale (00 to 60 across -60° to +60°)
+     */
+    function buildMinuteArcScale() {
+      const container = document.getElementById('minuteScaleMarks');
+      let html = '';
+
+      for (let m = 0; m <= 60; m++) {
+        const angleDeg = -60 + (m / 60) * 120;
+        const rad = (angleDeg * Math.PI) / 180;
+        const isMajor = m % 5 === 0;
+
+        const rInner = 132;
+        const rOuter = isMajor ? 144 : 140;
+
+        const x1 = 200 + rInner * Math.cos(rad);
+        const y1 = 200 + rInner * Math.sin(rad);
+        const x2 = 200 + rOuter * Math.cos(rad);
+        const y2 = 200 + rOuter * Math.sin(rad);
+
+        html += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" style="stroke: var(--minute-numeral-fill);" stroke-width="${isMajor ? 1.8 : 0.9}" stroke-linecap="round"/>`;
+
+        if (isMajor) {
+          const rText = 161;
+          const tx = 200 + rText * Math.cos(rad);
+          const ty = 200 + rText * Math.sin(rad);
+          const label = String(m).padStart(2, '0');
+
+          const rTriTip = 175;
+          const rTriBase = 179.5;
+          const triSpread = 1.1 * (Math.PI / 180);
+          const p1x = 200 + rTriTip * Math.cos(rad);
+          const p1y = 200 + rTriTip * Math.sin(rad);
+          const p2x = 200 + rTriBase * Math.cos(rad - triSpread);
+          const p2y = 200 + rTriBase * Math.sin(rad - triSpread);
+          const p3x = 200 + rTriBase * Math.cos(rad + triSpread);
+          const p3y = 200 + rTriBase * Math.sin(rad + triSpread);
+
+          html += `
+            <text x="${tx.toFixed(2)}" y="${ty.toFixed(2)}"
+                  class="minute-numeral"
+                  font-family="Playfair Display, Cinzel, serif"
+                  font-weight="800"
+                  font-size="14.5"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  transform="rotate(${angleDeg.toFixed(2)}, ${tx.toFixed(2)}, ${ty.toFixed(2)})">${label}</text>
+            <polygon points="${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)} ${p3x.toFixed(1)},${p3y.toFixed(1)}"
+                     class="minute-numeral"/>
+          `;
+        }
+      }
+
+      container.innerHTML = html;
+    }
+
+    /**
+     * Build the 3 Satellite Hour Discs
+     */
+    function buildSatelliteDiscs() {
+      DISCS.forEach((disc) => {
+        const g = document.getElementById(disc.id);
+        let numeralsMarkup = '';
+
+        disc.hours.forEach((hr, slotIdx) => {
+          const slotAngleDeg = -slotIdx * 90;
+          const rNum = 33.5;
+          const rad = (slotAngleDeg * Math.PI) / 180;
+          const nx = rNum * Math.cos(rad);
+          const ny = rNum * Math.sin(rad);
+          const textRot = slotAngleDeg + 90;
+
+          numeralsMarkup += `
+            <text x="${nx.toFixed(2)}" y="${ny.toFixed(2)}"
+                  class="lume-numeral"
+                  font-family="Playfair Display, Cinzel, serif"
+                  font-weight="900"
+                  font-size="22"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  transform="rotate(${textRot}, ${nx.toFixed(2)}, ${ny.toFixed(2)})">${hr}</text>
+          `;
+        });
+
+        g.innerHTML = `
+          <circle cx="0" cy="0" r="${DISC_RADIUS}" fill="url(#discSurfaceGrad)" stroke="url(#metalBridgeGrad)" stroke-width="2.2"/>
+          <circle cx="0" cy="0" r="${DISC_RADIUS - 3.5}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.6"/>
+          ${numeralsMarkup}
+        `;
+      });
+    }
+
+    /**
+     * Smooth Hermite Smoothstep helper for Geneva-drive indexing at 9 o'clock
+     */
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    /**
+     * Compute Clockwise Kinematics for Carousel & Each Satellite Disc
+     */
+    function updateHorologicalKinematics(date) {
+      const hrs24 = date.getHours();
+      const mins = date.getMinutes();
+      const secs = date.getSeconds();
+      const ms = date.getMilliseconds();
+
+      const exactSec = secs + ms / 1000;
+      const exactMin = mins + exactSec / 60;
+      const hrs12 = hrs24 % 12; // 0..11
+      const hCont = hrs12 + exactMin / 60; // [0, 12)
+
+      // 1. Central Carousel Angle: POSITIVE (+120 * hCont) rotates CLOCKWISE!
+      const carouselAngle = 120 * hCont - 60;
+      document.getElementById('carouselBridge').setAttribute(
+        'transform',
+        `translate(200, 200) rotate(${carouselAngle.toFixed(3)})`
+      );
+
+      // 2. Position & Rotate Each of the 3 Satellite Discs Clockwise
+      DISCS.forEach((disc, dIdx) => {
+        const armAngleDeg = carouselAngle + disc.armOffsetDeg;
+        const armAngleRad = (armAngleDeg * Math.PI) / 180;
+
+        const cx = 200 + SATELLITE_RADIUS * Math.cos(armAngleRad);
+        const cy = 200 + SATELLITE_RADIUS * Math.sin(armAngleRad);
+
+        // Continuous 12-hour cycle phase for disc dIdx
+        let u = (hCont - (dIdx + 1)) % 12;
+        if (u < 0) u += 12; // [0, 12)
+
+        const k = Math.floor(u / 3);
+        const localCycle = u - k * 3; // [0, 3)
+
+        // At localCycle = 2.0, the arm crosses 180° (9 o'clock) moving clockwise from +60° to +300°.
+        // Geneva indexing rotates the disc +90° clockwise to bring the next hour into position!
+        const genevaProgress = smoothstep(1.72, 2.28, localCycle);
+        const continuousSlot = k + genevaProgress;
+
+        const discWorldRotation = armAngleDeg + continuousSlot * 90;
+
+        const el = document.getElementById(disc.id);
+        el.setAttribute(
+          'transform',
+          `translate(${cx.toFixed(2)}, ${cy.toFixed(2)}) rotate(${discWorldRotation.toFixed(3)})`
+        );
+      });
+
+      // 3. Sweeping Central Seconds Hand (Clockwise)
+      const secAngle = exactSec * 6;
+      document.getElementById('secondsHand').setAttribute(
+        'transform',
+        `translate(200, 200) rotate(${secAngle.toFixed(3)})`
+      );
+    }
+
+    /**
+     * Animation Loop
+     */
+    let lastPerf = performance.now();
+    function animate(nowPerf) {
+      const dt = nowPerf - lastPerf;
+      lastPerf = nowPerf;
+
+      if (state.speedMultiplier === 1) {
+        state.simTimeMs = Date.now();
+      } else {
+        state.simTimeMs += dt * state.speedMultiplier;
+      }
+
+      updateHorologicalKinematics(new Date(state.simTimeMs));
+      requestAnimationFrame(animate);
+    }
+
+    /**
+     * Interactive Controls Setup
+     */
+    const settingsToggleBtn = document.getElementById('settingsToggleBtn');
+    const settingsDropdown = document.getElementById('settingsDropdown');
+
+    settingsToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settingsDropdown.classList.toggle('collapsed');
+    });
+
+    // Close settings dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!settingsDropdown.contains(e.target) && !settingsToggleBtn.contains(e.target)) {
+        settingsDropdown.classList.add('collapsed');
+      }
+    });
+
+    document.querySelectorAll('.swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.setAttribute('data-case', btn.dataset.finish);
+      });
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyPreset(btn.dataset.preset);
+      });
+    });
+
+    function applyPreset(presetName) {
+      const targetBtn = document.querySelector(`.preset-btn[data-preset="${presetName}"]`);
+      if (!targetBtn) return;
+
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      targetBtn.classList.add('active');
+      document.body.setAttribute('data-theme', presetName);
+
+      const targetCase = targetBtn.dataset.defaultCase;
+      if (targetCase) {
+        document.body.setAttribute('data-case', targetCase);
+        document.querySelectorAll('.swatch-btn').forEach(s => {
+          s.classList.toggle('active', s.dataset.finish === targetCase);
+        });
+      }
+    }
+
+    function applyRandomPresetOnLoad() {
+      const presetBtns = Array.from(document.querySelectorAll('.preset-btn'));
+      if (!presetBtns.length) return;
+
+      const presets = presetBtns.map(btn => btn.dataset.preset);
+      const lastPreset = sessionStorage.getItem('xeric_last_preset');
+      const candidates = presets.length > 1 ? presets.filter(p => p !== lastPreset) : presets;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+
+      sessionStorage.setItem('xeric_last_preset', chosen);
+      applyPreset(chosen);
+    }
+
+    const speedBtn = document.getElementById('speedBtn');
+
+    function cycleSpeed() {
+      if (state.speedMultiplier === 1) {
+        state.speedMultiplier = 60;
+        speedBtn.textContent = 'SPEED: 60x';
+        speedBtn.classList.add('border-sky-400', 'text-sky-200');
+      } else if (state.speedMultiplier === 60) {
+        state.speedMultiplier = 600;
+        speedBtn.textContent = 'SPEED: 600x';
+      } else {
+        state.speedMultiplier = 1;
+        state.simTimeMs = Date.now();
+        speedBtn.textContent = 'SPEED: 1x';
+        speedBtn.classList.remove('border-sky-400', 'text-sky-200');
+      }
+    }
+
+    speedBtn.addEventListener('click', cycleSpeed);
+
+    const lumeBtn = document.getElementById('lumeBtn');
+    lumeBtn.addEventListener('click', () => {
+      state.isLume = !state.isLume;
+      document.body.classList.toggle('lume-active', state.isLume);
+      lumeBtn.classList.toggle('border-cyan-400', state.isLume);
+      lumeBtn.classList.toggle('bg-cyan-950/80', state.isLume);
+    });
+
+    window.onload = function () {
+      applyRandomPresetOnLoad();
+      buildOuterChapterRing();
+      buildMinuteArcScale();
+      buildSatelliteDiscs();
+      updateHorologicalKinematics(new Date());
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
