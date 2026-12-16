@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xeric Soloscope II Automatic</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #161922 0%, #090a0f 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Full-viewport responsive watch wrapper (~1.06:1 narrower rectangular case aspect ratio) */
+    #watch-stage {
+      width: min(92vw, 98vh);
+      height: calc(min(92vw, 98vh) / 1.06);
+      max-width: 1120px;
+      max-height: 1056px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      filter: drop-shadow(0 32px 64px rgba(0, 0, 0, 0.78)) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.55));
+    }
+
+    canvas#soloscopeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Frosted glass HUD pills */
+    .hud-pill {
+      background: rgba(15, 18, 26, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .hud-pill:hover {
+      background: rgba(24, 28, 40, 0.78);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    /* Settings Popover Animation */
+    #settingsPopover {
+      transform-origin: top right;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #settingsPopover.closed {
+      opacity: 0;
+      transform: scale(0.94) translateY(-8px);
+      pointer-events: none;
+    }
+
+    #settingsPopover.open {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    .swatch-btn {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .swatch-btn:hover {
+      transform: translateY(-1px);
+    }
+    .swatch-btn.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top-Left Xeric Brand Badge -->
+  <a
+    href="https://www.xeric.com/collections/soloscope-ii-automatic-watches"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="hud-pill fixed top-4 left-4 z-30 flex items-center gap-2.5 px-3.5 py-2 rounded-full text-white/90 hover:text-white group"
+    title="Explore Xeric Soloscope II Automatic Collection"
+  >
+    <img
+      src="https://www.xeric.com/cdn/shop/files/Xeric-WhiteCircle-Logo-BlackLetters.png?v=1613674757&width=200"
+      alt="Xeric logo"
+      class="w-7 h-7 rounded-full object-contain group-hover:scale-105 transition-transform"
+    />
+    <div class="flex flex-col leading-none">
+      <span class="text-[11px] font-bold tracking-[0.22em] uppercase">XERIC</span>
+      <span class="text-[9px] text-white/55 tracking-wider mt-0.5">Soloscope II Auto ↗</span>
+    </div>
+  </a>
+
+  <!-- Top-Right Translucent Settings / Colorway Toggle -->
+  <div class="fixed top-4 right-4 z-30 flex flex-col items-end">
+    <button
+      id="settingsToggleBtn"
+      type="button"
+      aria-label="Toggle Watch Settings"
+      class="hud-pill flex items-center gap-2 px-3.5 py-2 rounded-full text-white/90 hover:text-white cursor-pointer"
+    >
+      <span id="activeColorDot" class="w-3 h-3 rounded-full border border-white/40 shadow-inner"></span>
+      <span id="activeColorLabel" class="text-xs font-medium tracking-wide hidden sm:inline">Blue Slate</span>
+      <svg class="w-4 h-4 text-white/75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+
+    <!-- Dropdown Settings Panel -->
+    <div
+      id="settingsPopover"
+      class="hud-pill closed mt-2.5 w-72 sm:w-80 rounded-2xl p-4 text-white shadow-2xl"
+    >
+      <!-- Header & Randomize -->
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-white/10">
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-widest text-white/50">Edition Colorway</div>
+          <div id="popoverEditionTitle" class="text-sm font-semibold text-white mt-0.5">Blue Slate</div>
+        </div>
+        <button
+          id="randomColorBtn"
+          type="button"
+          class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-[11px] font-medium flex items-center gap-1.5 transition cursor-pointer"
+          title="Pick a random colorway"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          Shuffle
+        </button>
+      </div>
+
+      <!-- 8 Colorway Swatches Grid -->
+      <div id="swatchGrid" class="grid grid-cols-2 gap-2 mb-4"></div>
+
+      <!-- Time Speed Multiplier -->
+      <div class="mb-3.5">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-widest text-white/50">Movement Speed</span>
+          <span id="digitalReadout" class="text-[11px] font-mono text-white/75">12:00:00 PM</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 bg-black/30 p-1 rounded-xl border border-white/10">
+          <button type="button" data-speed="1" class="speed-btn py-1.5 rounded-lg text-xs font-medium bg-white/20 text-white cursor-pointer transition">1x Live</button>
+          <button type="button" data-speed="60" class="speed-btn py-1.5 rounded-lg text-xs font-medium text-white/65 hover:text-white cursor-pointer transition">60x</button>
+          <button type="button" data-speed="600" class="speed-btn py-1.5 rounded-lg text-xs font-medium text-white/65 hover:text-white cursor-pointer transition">600x</button>
+        </div>
+      </div>
+
+      <!-- Super-LumiNova Night Mode -->
+      <div class="flex items-center justify-between pt-2.5 border-t border-white/10">
+        <div>
+          <div class="text-xs font-medium text-white">Super-LumiNova Lume</div>
+          <div class="text-[10px] text-white/50">Simulate dark-room dial glow</div>
+        </div>
+        <button
+          id="lumeToggleBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold tracking-wide transition cursor-pointer"
+        >
+          OFF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Full-Viewport Watch Stage -->
+  <main id="watch-stage">
+    <canvas id="soloscopeCanvas"></canvas>
+  </main>
+
+  <script>
+    /**
+     * Xeric Soloscope II Automatic - Horological Rendering Engine
+     * Accurately models the dual-dial rectangular timepiece:
+     * - Left Dial: Circuit-trace hour markers (12 down to 01 down to 12) + White AM / Orange PM dual pointer hands
+     * - Right Dial: Double-sided halo minute hand sweeping inner (00-30) & outer (30-60) tracks,
+     *   skeletonized hour wheel rotating over a luminous white patch, and 15-minute date aperture.
+     */
+
+    // 8 Authentic Color Combinations from the Xeric Soloscope II Collection
+    const COLORWAYS = [
+      {
+        id: 'steel-black',
+        name: 'Steel Black',
+        swatchCase: '#d8dde3',
+        swatchDial: '#15171a',
+        caseLight: '#f3f5f8',
+        caseMid: '#c6ccd4',
+        caseDark: '#7c838d',
+        caseBevel: '#ffffff',
+        leftDialBg: '#15171a',
+        leftDialStripe: '#1e2126',
+        rightDialBg: '#141619',
+        rightDialStripe: '#1d2025',
+        traceColor: '#d9e8c8',
+        leftNumColor: '#e2f0d4',
+        rightNumColor: '#e2f0d4',
+        tickColor: 'rgba(226, 240, 212, 0.55)',
+        amHandColor: '#f8fafc',
+        pmHandColor: '#f97316',
+        haloHandColor: '#e8edf2',
+        haloFill: 'rgba(216, 248, 198, 0.24)',
+        lumeGlow: '#7fff6b',
+        skeletonWheelBg: '#1c1f24',
+        skeletonWheelRim: '#9aa2ae',
+        lumePatchColor: '#f4fae8',
+        accentHub: '#f97316'
+      },
+      {
+        id: 'blue-slate',
+        name: 'Blue Slate',
+        swatchCase: '#2d4b56',
+        swatchDial: '#18242b',
+        caseLight: '#4c7380',
+        caseMid: '#2a4752',
+        caseDark: '#162830',
+        caseBevel: '#6e9aa8',
+        leftDialBg: '#151c21',
+        leftDialStripe: '#1d272e',
+        rightDialBg: '#161e24',
+        rightDialStripe: '#202b33',
+        traceColor: '#dce7ec',
+        leftNumColor: '#eef5f8',
+        rightNumColor: '#eef5f8',
+        tickColor: 'rgba(220, 235, 242, 0.55)',
+        amHandColor: '#ffffff',
+        pmHandColor: '#f59e0b',
+        haloHandColor: '#dce6eb',
+        haloFill: 'rgba(224, 242, 254, 0.22)',
+        lumeGlow: '#5ce1e6',
+        skeletonWheelBg: '#1b242b',
+        skeletonWheelRim: '#8ca3b0',
+        lumePatchColor: '#f4f9fb',
+        accentHub: '#eab308'
+      },
+      {
+        id: 'gunmetal-orange',
+        name: 'Gunmetal Orange',
+        swatchCase: '#27292e',
+        swatchDial: '#121316',
+        caseLight: '#494d56',
+        caseMid: '#27292e',
+        caseDark: '#121316',
+        caseBevel: '#676c77',
+        leftDialBg: '#131417',
+        leftDialStripe: '#1b1d22',
+        rightDialBg: '#121316',
+        rightDialStripe: '#1a1c21',
+        traceColor: '#e6c994',
+        leftNumColor: '#f3d9a4',
+        rightNumColor: '#f3d9a4',
+        tickColor: 'rgba(243, 217, 164, 0.52)',
+        amHandColor: '#f8fafc',
+        pmHandColor: '#ff6b1a',
+        haloHandColor: '#d4d8e0',
+        haloFill: 'rgba(255, 138, 61, 0.22)',
+        lumeGlow: '#ff944d',
+        skeletonWheelBg: '#1a1c20',
+        skeletonWheelRim: '#7c828d',
+        lumePatchColor: '#fff7eb',
+        accentHub: '#ff6b1a'
+      },
+      {
+        id: 'dark-copper-black',
+        name: 'Dark Copper Black',
+        swatchCase: '#422c25',
+        swatchDial: '#141212',
+        caseLight: '#6b493e',
+        caseMid: '#422c25',
+        caseDark: '#211511',
+        caseBevel: '#8c6254',
+        leftDialBg: '#141313',
+        leftDialStripe: '#1d1b1b',
+        rightDialBg: '#131212',
+        rightDialStripe: '#1c1a1a',
+        traceColor: '#cfe3c3',
+        leftNumColor: '#e1f0d8',
+        rightNumColor: '#e1f0d8',
+        tickColor: 'rgba(207, 227, 195, 0.52)',
+        amHandColor: '#f8fafc',
+        pmHandColor: '#f59e0b',
+        haloHandColor: '#d9cfc9',
+        haloFill: 'rgba(207, 227, 195, 0.22)',
+        lumeGlow: '#82f77e',
+        skeletonWheelBg: '#1c1918',
+        skeletonWheelRim: '#8f776e',
+        lumePatchColor: '#f5faf2',
+        accentHub: '#e07a3f'
+      },
+      {
+        id: 'rose-gold-black',
+        name: 'Rose Gold Black',
+        swatchCase: '#c98e73',
+        swatchDial: '#171414',
+        caseLight: '#ebb89f',
+        caseMid: '#c4866a',
+        caseDark: '#7a4d39',
+        caseBevel: '#fad3c0',
+        leftDialBg: '#181515',
+        leftDialStripe: '#221e1e',
+        rightDialBg: '#9e6d58',
+        rightDialStripe: '#8c5e4a',
+        traceColor: '#f2dfd5',
+        leftNumColor: '#faece4',
+        rightNumColor: '#1a1412',
+        tickColor: 'rgba(26, 20, 18, 0.55)',
+        amHandColor: '#ffffff',
+        pmHandColor: '#f97316',
+        haloHandColor: '#241c19',
+        haloFill: 'rgba(255, 240, 232, 0.35)',
+        lumeGlow: '#6ef2d6',
+        skeletonWheelBg: '#231d1b',
+        skeletonWheelRim: '#d9a48c',
+        lumePatchColor: '#fffaf7',
+        accentHub: '#e07a5f'
+      },
+      {
+        id: 'olive-steel',
+        name: 'Olive Steel',
+        swatchCase: '#d8dde3',
+        swatchDial: '#566127',
+        caseLight: '#f3f5f8',
+        caseMid: '#c6ccd4',
+        caseDark: '#7c838d',
+        caseBevel: '#ffffff',
+        leftDialBg: '#525c24',
+        leftDialStripe: '#47501e',
+        rightDialBg: '#596329',
+        rightDialStripe: '#4c5522',
+        traceColor: '#eef5c8',
+        leftNumColor: '#f5fad7',
+        rightNumColor: '#f5fad7',
+        tickColor: 'rgba(245, 250, 215, 0.6)',
+        amHandColor: '#ffffff',
+        pmHandColor: '#facc15',
+        haloHandColor: '#f0f4f8',
+        haloFill: 'rgba(238, 245, 200, 0.25)',
+        lumeGlow: '#a3ff57',
+        skeletonWheelBg: '#2b3016',
+        skeletonWheelRim: '#c5cf93',
+        lumePatchColor: '#fafce8',
+        accentHub: '#eab308'
+      },
+      {
+        id: 'gunmetal-tan',
+        name: 'Gunmetal Tan',
+        swatchCase: '#25272c',
+        swatchDial: '#e8edf2',
+        caseLight: '#474b54',
+        caseMid: '#25272c',
+        caseDark: '#111215',
+        caseBevel: '#636873',
+        leftDialBg: '#15171b',
+        leftDialStripe: '#1e2126',
+        rightDialBg: '#e9eef2',
+        rightDialStripe: '#dce3e9',
+        traceColor: '#e2e8f0',
+        leftNumColor: '#f8fafc',
+        rightNumColor: '#14171c',
+        tickColor: 'rgba(20, 23, 28, 0.5)',
+        amHandColor: '#ffffff',
+        pmHandColor: '#f97316',
+        haloHandColor: '#1e242b',
+        haloFill: 'rgba(56, 189, 248, 0.22)',
+        lumeGlow: '#38bdf8',
+        skeletonWheelBg: '#1c2026',
+        skeletonWheelRim: '#94a3b8',
+        lumePatchColor: '#ffffff',
+        accentHub: '#0284c7'
+      },
+      {
+        id: 'silver-brown',
+        name: 'Silver Brown',
+        swatchCase: '#d8dde3',
+        swatchDial: '#633c22',
+        caseLight: '#f3f5f8',
+        caseMid: '#c6ccd4',
+        caseDark: '#7c838d',
+        caseBevel: '#ffffff',
+        leftDialBg: '#4f301b',
+        leftDialStripe: '#422715',
+        rightDialBg: '#6b4226',
+        rightDialStripe: '#5c381f',
+        traceColor: '#f5e6d3',
+        leftNumColor: '#faf0e4',
+        rightNumColor: '#faf0e4',
+        tickColor: 'rgba(250, 240, 228, 0.55)',
+        amHandColor: '#ffffff',
+        pmHandColor: '#f59e0b',
+        haloHandColor: '#f4f6f8',
+        haloFill: 'rgba(250, 240, 228, 0.24)',
+        lumeGlow: '#7ef9a2',
+        skeletonWheelBg: '#2e1b0f',
+        skeletonWheelRim: '#d4b499',
+        lumePatchColor: '#fffaf5',
+        accentHub: '#d97706'
+      }
+    ];
+
+    // Application State
+    let currentColorway = COLORWAYS[1];
+    let speedMultiplier = 1;
+    let lumeMode = false;
+    let simAnchorRealMs = performance.now();
+    let simAnchorClockMs = Date.now();
+
+    const canvas = document.getElementById('soloscopeCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Pick a different colorway on every page load using sessionStorage
+    function selectRandomColorwayOnLoad() {
+      const lastId = sessionStorage.getItem('soloscope_last_colorway');
+      const candidates = COLORWAYS.filter(c => c.id !== lastId);
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      sessionStorage.setItem('soloscope_last_colorway', chosen.id);
+      setColorway(chosen);
+    }
+
+    function setColorway(theme) {
+      currentColorway = theme;
+      document.getElementById('activeColorLabel').textContent = theme.name;
+      document.getElementById('popoverEditionTitle').textContent = theme.name;
+      const dot = document.getElementById('activeColorDot');
+      dot.style.background = `linear-gradient(135deg, ${theme.swatchCase} 50%, ${theme.swatchDial} 50%)`;
+
+      // Update active state in swatch grid
+      document.querySelectorAll('.swatch-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.id === theme.id);
+      });
+    }
+
+    // Build Swatch Selector UI
+    function initSwatchGrid() {
+      const grid = document.getElementById('swatchGrid');
+      grid.innerHTML = '';
+      COLORWAYS.forEach(cw => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.id = cw.id;
+        btn.className = 'swatch-btn flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-left cursor-pointer';
+        btn.innerHTML = `
+          <span class="w-4 h-4 rounded-full shrink-0 border border-white/30" style="background: linear-gradient(135deg, ${cw.swatchCase} 50%, ${cw.swatchDial} 50%);"></span>
+          <span class="text-[11px] font-medium text-white/90 truncate">${cw.name}</span>
+        `;
+        btn.addEventListener('click', () => setColorway(cw));
+        grid.appendChild(btn);
+      });
+    }
+
+    // UI Controls Wiring
+    const settingsToggleBtn = document.getElementById('settingsToggleBtn');
+    const settingsPopover = document.getElementById('settingsPopover');
+    const randomColorBtn = document.getElementById('randomColorBtn');
+    const lumeToggleBtn = document.getElementById('lumeToggleBtn');
+
+    settingsToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      settingsPopover.classList.toggle('closed');
+      settingsPopover.classList.toggle('open');
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (settingsPopover.classList.contains('open') &&
+          !settingsPopover.contains(e.target) &&
+          !settingsToggleBtn.contains(e.target)) {
+        settingsPopover.classList.add('closed');
+        settingsPopover.classList.remove('open');
+      }
+    }, true);
+
+    randomColorBtn.addEventListener('click', () => {
+      const others = COLORWAYS.filter(c => c.id !== currentColorway.id);
+      const next = others[Math.floor(Math.random() * others.length)];
+      sessionStorage.setItem('soloscope_last_colorway', next.id);
+      setColorway(next);
+    });
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nowReal = performance.now();
+        const nextSpeed = Number(btn.dataset.speed);
+
+        if (nextSpeed === 1) {
+          // Immediately snap back to real-time system clock when returning to 1x Live
+          simAnchorClockMs = Date.now();
+          simAnchorRealMs = nowReal;
+        } else {
+          simAnchorClockMs = getSimulatedNowMs(nowReal);
+          simAnchorRealMs = nowReal;
+        }
+        speedMultiplier = nextSpeed;
+
+        document.querySelectorAll('.speed-btn').forEach(b => {
+          const isActive = b === btn;
+          b.classList.toggle('bg-white/20', isActive);
+          b.classList.toggle('text-white', isActive);
+          b.classList.toggle('text-white/65', !isActive);
+        });
+      });
+    });
+
+    lumeToggleBtn.addEventListener('click', () => {
+      lumeMode = !lumeMode;
+      lumeToggleBtn.textContent = lumeMode ? 'ON' : 'OFF';
+      lumeToggleBtn.classList.toggle('bg-emerald-500/30', lumeMode);
+      lumeToggleBtn.classList.toggle('text-emerald-300', lumeMode);
+      lumeToggleBtn.classList.toggle('bg-white/10', !lumeMode);
+    });
+
+    function getSimulatedNowMs(nowPerf = performance.now()) {
+      const elapsedReal = nowPerf - simAnchorRealMs;
+      return simAnchorClockMs + elapsedReal * speedMultiplier;
+    }
+
+    // Responsive High-DPI Canvas Resize
+    function resizeCanvas() {
+      const stage = document.getElementById('watch-stage');
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Helper: Draw Brushed Metal Texture
+    function fillBrushedCase(ctx, x, y, w, h, r, theme) {
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.clip();
+
+      // Base metallic vertical-to-diagonal sheen
+      const baseGrad = ctx.createLinearGradient(x, y, x + w, y + h * 0.85);
+      baseGrad.addColorStop(0, theme.caseLight);
+      baseGrad.addColorStop(0.28, theme.caseMid);
+      baseGrad.addColorStop(0.55, theme.caseLight);
+      baseGrad.addColorStop(0.82, theme.caseDark);
+      baseGrad.addColorStop(1, theme.caseMid);
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(x, y, w, h);
+
+      // Subtle vertical brushed grain lines
+      ctx.lineWidth = 1;
+      const step = Math.max(2, w / 260);
+      for (let bx = x; bx < x + w; bx += step) {
+        const alpha = (Math.sin(bx * 0.47) + 1) * 0.024;
+        ctx.strokeStyle = bx % (step * 2) < step
+          ? `rgba(255,255,255,${alpha})`
+          : `rgba(0,0,0,${alpha * 1.25})`;
+        ctx.beginPath();
+        ctx.moveTo(bx, y);
+        ctx.lineTo(bx, y + h);
+        ctx.stroke();
+      }
+
+      // Outer chamfered highlight & inner edge shadow
+      ctx.strokeStyle = theme.caseBevel;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = Math.max(2, w * 0.0045);
+      roundRectPath(ctx, x + 1, y + 1, w - 2, h - 2, r);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    /**
+     * Draw Left Dial: Circuit-Trace Hours (12 -> 01 -> 12) & AM/PM Dual Pointer Hands
+     */
+    function drawLeftDial(ctx, box, theme, hours24, minutes, seconds, leftIndicatorCenterX) {
+      const { x, y, w, h } = box;
+      // Positioned slightly left of the central divider so the pointer arrow is clearly visible across all hours
+      const cx = leftIndicatorCenterX;
+      const cy = y + h * 0.5;
+      const dialRadius = Math.min(w, h) * 0.5;
+
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, w * 0.03);
+      ctx.clip();
+
+      // Base dark/colored left aperture recess
+      ctx.fillStyle = lumeMode ? '#090b10' : theme.leftDialBg;
+      ctx.fillRect(x, y, w, h);
+
+      // Horizontal Côtes de Genève / ribbed dial grooves
+      const stripeCount = 26;
+      const stripeH = h / stripeCount;
+      for (let i = 0; i < stripeCount; i++) {
+        ctx.fillStyle = i % 2 === 0
+          ? (lumeMode ? '#0b0e14' : theme.leftDialBg)
+          : (lumeMode ? '#0f131b' : theme.leftDialStripe);
+        ctx.fillRect(x, y + i * stripeH, w, stripeH + 0.5);
+      }
+
+      // Subtle circular dial boundary shading centered on the AM/PM wheel
+      const radialGrad = ctx.createRadialGradient(cx, cy, dialRadius * 0.15, cx, cy, dialRadius * 1.35);
+      radialGrad.addColorStop(0, 'rgba(0,0,0,0.05)');
+      radialGrad.addColorStop(0.78, 'rgba(0,0,0,0.22)');
+      radialGrad.addColorStop(1, 'rgba(0,0,0,0.68)');
+      ctx.fillStyle = radialGrad;
+      ctx.fillRect(x, y, w, h);
+
+      // Circuit-Trace Hour Scale (13 vertical rows from top 12 down to 01 down to bottom 12)
+      const labels = ['12', '11', '10', '09', '08', '07', '06', '05', '04', '03', '02', '01', '12'];
+      const topY = y + h * 0.12;
+      const botY = y + h * 0.88;
+      const rowSpacing = (botY - topY) / 12;
+
+      const labelX = x + w * 0.10;
+      const traceStartX = x + w * 0.18;
+      const arcRadius = dialRadius * 0.46;
+      // Current hour position (0 = top 12, 1 = 11, ..., 6 = middle 06, ..., 11 = 01, 12 = bottom 12).
+      // Snap to the current hour so the indicator changes at :00 (not at :30).
+      const hour12 = hours24 % 12;
+      const fracHour = (12 - hour12) % 12;
+
+      const activeTraceColor = lumeMode ? theme.lumeGlow : theme.traceColor;
+      const activeNumColor = lumeMode ? theme.lumeGlow : theme.leftNumColor;
+      const isPM = hours24 >= 12;
+      const activePointerColor = lumeMode ? (isPM ? theme.lumeGlow : '#ffffff') : (isPM ? theme.pmHandColor : theme.amHandColor);
+
+      // Radial ports on the LEFT semicircle of the AM/PM hub:
+      // top 12 (idx 0)    -> 12 o'clock (-PI/2, top of circle)
+      // middle 6 (idx 6)  -> 9 o'clock  (PI, leftmost point)
+      // bottom 12 (idx 12)-> 6 o'clock  (+PI/2, bottom of circle)
+      const maxHubAngle = Math.PI * 0.5;
+      const maxDy = Math.max(1, Math.abs((cy - arcRadius) - topY));
+      const availableBendW = Math.max(w * 0.12, cx - (traceStartX + w * 0.08));
+      const uniformSlope = Math.min(0.65, availableBendW / maxDy);
+
+      // Draw each of the 13 circuit-trace hour channels extending rightward to meet the AM/PM circle
+      labels.forEach((lbl, idx) => {
+        const rowY = topY + idx * rowSpacing;
+        const norm = (idx - 6) / 6; // -1 (top 12) ... 0 (6) ... +1 (bottom 12)
+        const hubAngle = Math.PI - norm * maxHubAngle; // -PI/2 -> PI -> +PI/2 (left semicircle)
+        const hubX = cx + Math.cos(hubAngle) * arcRadius;
+        const hubY = cy + Math.sin(hubAngle) * arcRadius;
+
+        // Horizontal trace then a diagonal bend to the hub point.
+        // Clamp elbow so it stays to the right of the trace start.
+        const rawElbowX = hubX - Math.abs(hubY - rowY) * uniformSlope;
+        const minElbowX = traceStartX + w * 0.06;
+        const maxElbowX = Math.max(minElbowX, hubX - Math.abs(hubY - rowY) * 0.15);
+        const elbowX = Math.min(maxElbowX, Math.max(minElbowX, rawElbowX));
+
+        // Highlight active hour channel (closest trace to continuous fractional position)
+        const distToHour = idx === 12
+          ? Math.abs(12 - fracHour)
+          : Math.min(Math.abs(idx - fracHour), Math.abs(idx + 12 - fracHour));
+        const isNearActive = distToHour < 0.5;
+
+        ctx.save();
+        if (isNearActive) {
+          ctx.shadowColor = activePointerColor;
+          ctx.shadowBlur = lumeMode ? 12 : 8;
+        }
+        ctx.strokeStyle = isNearActive ? activePointerColor : activeTraceColor;
+        ctx.globalAlpha = isNearActive ? 1.0 : 0.62;
+        ctx.lineWidth = Math.max(1.2, w * (isNearActive ? 0.0095 : 0.005));
+
+        ctx.beginPath();
+        ctx.moveTo(traceStartX, rowY);
+        ctx.lineTo(elbowX, rowY);
+        ctx.lineTo(hubX, hubY);
+        ctx.stroke();
+
+        // Small PCB terminal node dot at the dial end of the trace
+        ctx.fillStyle = isNearActive ? activePointerColor : activeTraceColor;
+        ctx.beginPath();
+        ctx.arc(traceStartX, rowY, Math.max(1.4, w * (isNearActive ? 0.0085 : 0.0065)), 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2-Digit Numeral
+        ctx.font = `700 ${Math.round(h * (isNearActive ? 0.046 : 0.043))}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = isNearActive ? activePointerColor : activeNumColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, labelX, rowY + 0.5);
+        ctx.restore();
+      });
+
+      // AM / PM Legend at bottom-left
+      ctx.save();
+      ctx.font = `700 ${Math.round(h * 0.023)}px "Inter", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = lumeMode ? '#ffffff' : theme.amHandColor;
+      ctx.fillText('AM', x + w * 0.20, y + h * 0.95);
+      ctx.fillStyle = lumeMode ? theme.lumeGlow : theme.pmHandColor;
+      ctx.fillText('PM', x + w * 0.32, y + h * 0.95);
+      ctx.restore();
+
+      // Enlarged Central Circular AM/PM Hub Cover
+      const hubCoverR = dialRadius * 0.44;
+      ctx.save();
+      const hubGrad = ctx.createRadialGradient(cx - hubCoverR * 0.2, cy - hubCoverR * 0.2, 2, cx, cy, hubCoverR);
+      hubGrad.addColorStop(0, '#2c313b');
+      hubGrad.addColorStop(1, '#0b0c10');
+      ctx.fillStyle = hubGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, hubCoverR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+
+      // AM / PM Dual Pointer Hands:
+      // White pointer hand indicates AM; Orange pointer hand indicates PM.
+      const normPos = (fracHour - 6) / 6;
+      const activeAngle = Math.PI - normPos * maxHubAngle; // -PI/2 (top 12) -> PI (6) -> +PI/2 (bottom 12)
+      const inactiveAngle = activeAngle + Math.PI; // Opposite side tucked under the central bridge
+
+      const amAngle = isPM ? inactiveAngle : activeAngle;
+      const pmAngle = isPM ? activeAngle : inactiveAngle;
+
+      drawTriangularIndicatorHand(ctx, cx, cy, hubCoverR * 0.94, amAngle, lumeMode ? '#ffffff' : theme.amHandColor, !isPM);
+      drawTriangularIndicatorHand(ctx, cx, cy, hubCoverR * 0.94, pmAngle, lumeMode ? theme.lumeGlow : theme.pmHandColor, isPM);
+
+      // Center pinion cap
+      ctx.fillStyle = '#d1d5db';
+      ctx.beginPath();
+      ctx.arc(cx, cy, hubCoverR * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner recessed bezel shadow around left window
+      drawWindowInnerShadow(ctx, x, y, w, h, w * 0.03);
+      ctx.restore();
+    }
+
+    function drawTriangularIndicatorHand(ctx, cx, cy, length, angle, color, isActive) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+
+      if (lumeMode && isActive) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+      } else {
+        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetY = 2;
+      }
+
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(length, 0);
+      ctx.lineTo(length * 0.34, -length * 0.28);
+      ctx.lineTo(length * 0.34, length * 0.28);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * Draw Right Dial:
+     * - Two Graduated Minute Tracks: Inner (00 -> 30) & Outer (30 -> 60)
+     * - Skeletonized Hour Wheel rotating over a white Super-LumiNova patch
+     * - Framed Date Window at the 15-minute (3 o'clock) index
+     * - Double-Sided Encircling Halo Minute Hand
+     */
+    function drawRightDial(ctx, box, theme, hours24, minutes, seconds, dayOfMonth, minutePostX) {
+      const { x, y, w, h } = box;
+      // Position the pivot directly beneath the right edge of the central divider bridge
+      const cx = minutePostX;
+      const cy = y + h * 0.5;
+      const maxR = Math.min((x + w - cx) * 0.94, h * 0.465);
+
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, w * 0.025);
+      ctx.clip();
+
+      // Base right dial background
+      ctx.fillStyle = lumeMode ? '#080a0f' : theme.rightDialBg;
+      ctx.fillRect(x, y, w, h);
+
+      // Fine vertical/diagonal guilloché texture
+      const stripeCount = 34;
+      const stripeW = w / stripeCount;
+      for (let i = 0; i < stripeCount; i++) {
+        ctx.fillStyle = i % 2 === 0
+          ? (lumeMode ? '#0a0d13' : theme.rightDialBg)
+          : (lumeMode ? '#0e121a' : theme.rightDialStripe);
+        ctx.fillRect(x + i * stripeW, y, stripeW + 0.5, h);
+      }
+
+      // Main circular dial plate centered at (cx, cy)
+      const plateR = maxR * 1.03;
+      const plateGrad = ctx.createRadialGradient(cx, cy, plateR * 0.1, cx, cy, plateR);
+      plateGrad.addColorStop(0, lumeMode ? '#0c1018' : theme.rightDialStripe);
+      plateGrad.addColorStop(0.75, lumeMode ? '#090c12' : theme.rightDialBg);
+      plateGrad.addColorStop(1, 'rgba(0,0,0,0.55)');
+      ctx.fillStyle = plateGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, plateR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Radii going from center outward (matching image_7f9eb0.png — NO circular lines drawn!):
+      // 1) Inner Minute Digits (00, 05, 10, [Date Window at 15], 20, 25, 30)
+      // 2) Inner Tick Marks (just outside inner minute digits)
+      // 3) Outer Minute Digits (30, 35, 40, 45, 50, 55, 60)
+      // 4) Outer Tick Marks (just outside outer minute digits)
+      const innerTrackR = maxR * 0.56;
+      const innerTickInR = maxR * 0.655;
+      const innerTickOutR = maxR * 0.695;
+      const outerTrackR = maxR * 0.815;
+      const outerTickInR = maxR * 0.915;
+      const outerTickOutR = maxR * 0.965;
+
+      // Draw Graduated Minute Ticks & Numerals along the right 180° sweep (-90° top to +90° bottom)
+      const numColor = lumeMode ? theme.lumeGlow : theme.rightNumColor;
+      const tickColor = lumeMode ? theme.lumeGlow : theme.tickColor;
+
+      for (let m = 0; m <= 30; m++) {
+        const angle = -Math.PI / 2 + (m / 30) * Math.PI; // -PI/2 (top) to +PI/2 (bottom)
+        const isMajor = m % 5 === 0;
+
+        // 2) Inner Tick Marks (outside inner minute digits, inside outer minute digits)
+        const iIn = innerTickInR;
+        const iOut = isMajor ? innerTickOutR : innerTickInR + (innerTickOutR - innerTickInR) * 0.62;
+        ctx.strokeStyle = tickColor;
+        ctx.lineWidth = isMajor ? Math.max(1.8, maxR * 0.011) : Math.max(1.1, maxR * 0.0065);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * iIn, cy + Math.sin(angle) * iIn);
+        ctx.lineTo(cx + Math.cos(angle) * iOut, cy + Math.sin(angle) * iOut);
+        ctx.stroke();
+
+        // 4) Outer Tick Marks (outside outer minute digits along outer perimeter)
+        const oIn = outerTickInR;
+        const oOut = isMajor ? outerTickOutR : outerTickInR + (outerTickOutR - outerTickInR) * 0.62;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * oIn, cy + Math.sin(angle) * oIn);
+        ctx.lineTo(cx + Math.cos(angle) * oOut, cy + Math.sin(angle) * oOut);
+        ctx.stroke();
+
+        // 1) Inner Minute Digits & 3) Outer Minute Digits
+        if (isMajor) {
+          ctx.save();
+          if (lumeMode) {
+            ctx.shadowColor = theme.lumeGlow;
+            ctx.shadowBlur = 8;
+          }
+          ctx.fillStyle = numColor;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          // 1) Inner track label: 00 (top) -> 05 -> 10 -> [15 omitted for circular Date Window] -> 20 -> 25 -> 30 (bottom)
+          if (m !== 15) {
+            const innerVal = String(m).padStart(2, '0');
+            ctx.font = `700 ${Math.round(maxR * 0.072)}px "JetBrains Mono", monospace`;
+            ctx.fillText(innerVal, cx + Math.cos(angle) * innerTrackR, cy + Math.sin(angle) * innerTrackR);
+          }
+
+          // 3) Outer track label: 30 (top) -> 35 -> 40 -> 45 -> 50 -> 55 -> 60 (bottom)
+          const outerVal = String(30 + m).padStart(2, '0');
+          ctx.font = `700 ${Math.round(maxR * 0.076)}px "JetBrains Mono", monospace`;
+          ctx.fillText(outerVal, cx + Math.cos(angle) * outerTrackR, cy + Math.sin(angle) * outerTrackR);
+          ctx.restore();
+        }
+      }
+
+      // Circular Date Window sitting directly in the 15-minute position on the inner track
+      drawDateWindow(ctx, cx, cy, innerTrackR, maxR, dayOfMonth, theme);
+
+      // Skeletonized Hour Wheel & Luminous Patch (Near center-left of right dial)
+      drawSkeletonHourWheel(ctx, cx, cy, maxR, hours24, minutes, theme);
+
+      // Double-Sided Encircling Halo Minute Hand
+      drawDoubleHaloMinuteHand(ctx, cx, cy, outerTrackR, innerTrackR, maxR, minutes, seconds, theme);
+
+      // Inner recessed bezel shadow around right window
+      drawWindowInnerShadow(ctx, x, y, w, h, w * 0.025);
+      ctx.restore();
+    }
+
+    /**
+     * Circular Date Window sitting directly at the 15-minute (3 o'clock) inner track position
+     */
+    function drawDateWindow(ctx, cx, cy, innerTrackR, maxR, dayOfMonth, theme) {
+      const dateX = cx + innerTrackR;
+      const dateY = cy;
+      const discR = maxR * 0.068;
+
+      ctx.save();
+      // Luminous/metallic circular bezel ring matching image_7f9eb0.png
+      ctx.fillStyle = lumeMode ? theme.lumeGlow : theme.rightNumColor;
+      ctx.beginPath();
+      ctx.arc(dateX, dateY, discR + 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp circular white/silver date aperture
+      ctx.fillStyle = lumeMode ? '#d8f8e0' : '#f1f5f9';
+      ctx.beginPath();
+      ctx.arc(dateX, dateY, discR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner shadow inside circular date window
+      ctx.strokeStyle = 'rgba(0,0,0,0.48)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Date numeral
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `800 ${Math.round(discR * 1.15)}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(dayOfMonth).padStart(2, '0'), dateX, dateY + 0.5);
+      ctx.restore();
+    }
+
+    /**
+     * Skeletonized Hour Wheel rotating over a white lume-filled patch
+     * Positioned with the reading window at 3 o'clock (0 rad) so the active hour numeral
+     * sits clearly out from behind the central divider bridge, aligned with the 15-min date index.
+     */
+    function drawSkeletonHourWheel(ctx, cx, cy, maxR, hours24, minutes, theme) {
+      const wheelR = maxR * 0.43;
+      const patchAngle = 0; // 3 o'clock reading window (0 radians)
+
+      ctx.save();
+      // 1. Bright White / Super-LumiNova Patch beneath the skeletonized hour wheel at 3 o'clock
+      ctx.save();
+      if (lumeMode) {
+        ctx.shadowColor = theme.lumeGlow;
+        ctx.shadowBlur = 18;
+      }
+      ctx.fillStyle = lumeMode ? theme.lumeGlow : theme.lumePatchColor;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, wheelR * 0.96, patchAngle - 0.34, patchAngle + 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Rotating Skeletonized Dark Hour Disc
+      // Continuous hour angle: 1 full revolution every 12 hours, bringing current hour to 3 o'clock (patchAngle = 0)
+      const hour12 = (hours24 % 12) + minutes / 60;
+      const discRotation = -(hour12 / 12) * Math.PI * 2;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(discRotation);
+
+      // Outer skeletonized ring & spokes
+      ctx.strokeStyle = theme.skeletonWheelRim;
+      ctx.lineWidth = Math.max(2, maxR * 0.012);
+      ctx.beginPath();
+      ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, wheelR * 0.56, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Draw 12 Skeletonized Hour Numerals around the wheel
+      const numeralR = wheelR * 0.77;
+      for (let h = 1; h <= 12; h++) {
+        const hIdx = h % 12; // 12 is at 0 index -> aligns with patchAngle (0 rad) when hour12 == 0
+        const a = patchAngle + (hIdx / 12) * Math.PI * 2;
+        const nx = Math.cos(a) * numeralR;
+        const ny = Math.sin(a) * numeralR;
+
+        ctx.save();
+        ctx.translate(nx, ny);
+        // Orient numeral upright and readable at the 3 o'clock window
+        ctx.rotate(a);
+
+        const hourText = String(h).padStart(2, '0');
+        ctx.font = `800 ${Math.round(maxR * 0.082)}px "Orbitron", "JetBrains Mono", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Dark skeletonized stencil outline so numeral pops sharply when passing over the white lume patch
+        ctx.lineWidth = Math.max(2.2, maxR * 0.012);
+        ctx.strokeStyle = '#090b0e';
+        ctx.strokeText(hourText, 0, 0);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+        ctx.fillText(hourText, 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Fixed Reading Frame Reticle around the active hour over the lume patch at 3 o'clock
+      const reticleX = cx + Math.cos(patchAngle) * (wheelR * 0.77);
+      const reticleY = cy + Math.sin(patchAngle) * (wheelR * 0.77);
+      ctx.strokeStyle = lumeMode ? theme.lumeGlow : theme.accentHub;
+      ctx.lineWidth = Math.max(1.8, maxR * 0.011);
+      ctx.beginPath();
+      ctx.arc(reticleX, reticleY, maxR * 0.095, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * Double-Sided Encircling Halo Minute Hand
+     * - Sweeps 1 full revolution per hour (6° per minute).
+     * - During minutes 00–30: the short-radius halo sweeps the inner track (00 at top -> 30 at bottom).
+     * - During minutes 30–60: the long-radius halo sweeps the outer track (30 at top -> 60 at bottom).
+     * - Both halos are mounted 180° apart on a single double-sided skeletonized blade.
+     */
+    function drawDoubleHaloMinuteHand(ctx, cx, cy, outerTrackR, innerTrackR, maxR, minutes, seconds, theme) {
+      const exactMin = (minutes + seconds / 60) % 60;
+      // Angle: at 00 min -> short halo is at -PI/2 (top); at 30 min -> short halo reaches +PI/2 (bottom)
+      // simultaneously long halo enters -PI/2 (top) at 30 and sweeps to +PI/2 (bottom) at 60!
+      const shortEndAngle = -Math.PI / 2 + (exactMin / 30) * Math.PI;
+      const longEndAngle = shortEndAngle + Math.PI;
+
+      const shortHaloR = maxR * 0.068;
+      const longHaloR = maxR * 0.078;
+
+      ctx.save();
+
+      // Drop shadow for floating hand depth
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 4;
+
+      const handColor = lumeMode ? '#e2fbe8' : theme.haloHandColor;
+      const haloRingColor = lumeMode ? theme.lumeGlow : handColor;
+
+      // Draw connecting double-sided blade from inner halo ring to outer halo ring
+      ctx.strokeStyle = handColor;
+      ctx.lineWidth = Math.max(3, maxR * 0.018);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(
+        cx + Math.cos(shortEndAngle) * (innerTrackR - shortHaloR),
+        cy + Math.sin(shortEndAngle) * (innerTrackR - shortHaloR)
+      );
+      ctx.lineTo(
+        cx + Math.cos(longEndAngle) * (outerTrackR - longHaloR),
+        cy + Math.sin(longEndAngle) * (outerTrackR - longHaloR)
+      );
+      ctx.stroke();
+
+      // Draw Short-Radius Halo (Inner 00–30 Track)
+      const sHx = cx + Math.cos(shortEndAngle) * innerTrackR;
+      const sHy = cy + Math.sin(shortEndAngle) * innerTrackR;
+      drawSingleHaloRing(ctx, sHx, sHy, shortHaloR, haloRingColor, theme.haloFill, exactMin < 30);
+
+      // Draw Long-Radius Halo (Outer 30–60 Track)
+      const lHx = cx + Math.cos(longEndAngle) * outerTrackR;
+      const lHy = cy + Math.sin(longEndAngle) * outerTrackR;
+      drawSingleHaloRing(ctx, lHx, lHy, longHaloR, haloRingColor, theme.haloFill, exactMin >= 30);
+
+      // Central Skeletonized Mechanical Pivot Cap
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = '#181b20';
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = handColor;
+      ctx.lineWidth = Math.max(2, maxR * 0.01);
+      ctx.stroke();
+
+      ctx.fillStyle = lumeMode ? theme.lumeGlow : theme.accentHub;
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR * 0.028, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawSingleHaloRing(ctx, x, y, r, strokeColor, fillColor, isActiveTrack) {
+      ctx.save();
+      if (lumeMode && isActiveTrack) {
+        ctx.shadowColor = strokeColor;
+        ctx.shadowBlur = 16;
+      }
+
+      // Luminous magnifier tint inside active halo
+      ctx.fillStyle = isActiveTrack ? fillColor : 'rgba(255,255,255,0.06)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp metallic/lume halo ring
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = Math.max(2.4, r * 0.24);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawWindowInnerShadow(ctx, x, y, w, h, r) {
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
+      ctx.lineWidth = Math.max(6, w * 0.025);
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.stroke();
+
+      // Subtle inner metallic rim highlight
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.5;
+      roundRectPath(ctx, x + 1, y + 1, w - 2, h - 2, r);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle Domed Sapphire Crystal Reflection across both apertures
+    function drawSapphireCrystalSheen(ctx, x, y, w, h, r) {
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.clip();
+
+      const gloss = ctx.createLinearGradient(x, y, x + w * 0.65, y + h * 0.85);
+      gloss.addColorStop(0, 'rgba(255, 255, 255, 0.11)');
+      gloss.addColorStop(0.32, 'rgba(255, 255, 255, 0.03)');
+      gloss.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+      gloss.addColorStop(1, 'rgba(148, 197, 255, 0.04)');
+      ctx.fillStyle = gloss;
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+    }
+
+    // Main Render Loop
+    function renderFrame(nowPerf) {
+      const w = canvas.width;
+      const h = canvas.height;
+      if (w === 0 || h === 0) {
+        requestAnimationFrame(renderFrame);
+        return;
+      }
+
+      ctx.clearRect(0, 0, w, h);
+
+      const simDate = new Date(getSimulatedNowMs(nowPerf));
+      const hours24 = simDate.getHours();
+      const minutes = simDate.getMinutes();
+      const seconds = simDate.getSeconds() + simDate.getMilliseconds() / 1000;
+      const dayOfMonth = simDate.getDate();
+
+      // Update small digital telemetry in settings drawer
+      const hh12 = hours24 % 12 || 12;
+      const mmStr = String(minutes).padStart(2, '0');
+      const ssStr = String(Math.floor(seconds)).padStart(2, '0');
+      const ampmStr = hours24 >= 12 ? 'PM' : 'AM';
+      document.getElementById('digitalReadout').textContent = `${String(hh12).padStart(2, '0')}:${mmStr}:${ssStr} ${ampmStr}`;
+
+      // Watch Case Geometry (Narrower rectangular horizontal case with shifted central vertical bridge)
+      const pad = Math.min(w, h) * 0.02;
+      const caseX = pad;
+      const caseY = pad;
+      const caseW = w - pad * 2;
+      const caseH = h - pad * 2;
+      const cornerR = caseH * 0.065;
+
+      // 1. Brushed Metallic Case Chassis
+      fillBrushedCase(ctx, caseX, caseY, caseW, caseH, cornerR, currentColorway);
+
+      // Bezel margins & central vertical divider bridge shifted rightward
+      const bezelMargin = caseW * 0.048;
+      const bridgeW = caseW * 0.036;
+      const innerY = caseY + bezelMargin;
+      const innerH = caseH - bezelMargin * 2;
+
+      const totalInnerW = caseW - bezelMargin * 2 - bridgeW;
+      // Expanded left display (~48.5%) and slightly shifted right display (~51.5%)
+      const leftBox = {
+        x: caseX + bezelMargin,
+        y: innerY,
+        w: totalInnerW * 0.485,
+        h: innerH
+      };
+      // Shift the left AM/PM indicator wheel slightly further right so its center pin sits
+      // slightly covered by the central vertical divider bridge, matching the reference photo.
+      const leftIndicatorCenterX = leftBox.x + leftBox.w * 0.995;
+
+      const rightBox = {
+        x: leftBox.x + leftBox.w + bridgeW,
+        y: innerY,
+        w: totalInnerW * 0.515,
+        h: innerH
+      };
+      // Overlap the minute hand mounting post under the right edge of the central divider bridge
+      const minutePostX = rightBox.x + bridgeW * 0.25;
+
+      // 2. Left Dual-Function AM/PM Circuit-Trace Aperture
+      drawLeftDial(ctx, leftBox, currentColorway, hours24, minutes, seconds, leftIndicatorCenterX);
+
+      // 3. Right Halo-Minute & Skeleton-Hour Aperture
+      drawRightDial(ctx, rightBox, currentColorway, hours24, minutes, seconds, dayOfMonth, minutePostX);
+
+      // 4. Anti-Reflective Sapphire Crystal Glare
+      drawSapphireCrystalSheen(ctx, leftBox.x, leftBox.y, leftBox.w, leftBox.h, leftBox.w * 0.03);
+      drawSapphireCrystalSheen(ctx, rightBox.x, rightBox.y, rightBox.w, rightBox.h, rightBox.w * 0.025);
+
+      requestAnimationFrame(renderFrame);
+    }
+
+    // Boot Sequence
+    window.addEventListener('load', () => {
+      simAnchorRealMs = performance.now();
+      simAnchorClockMs = Date.now();
+      speedMultiplier = 1;
+      initSwatchGrid();
+      selectRandomColorwayOnLoad();
+      resizeCanvas();
+      requestAnimationFrame(renderFrame);
+    });
+  </script>
+</body>
+</html>

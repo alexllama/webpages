@@ -75,16 +75,29 @@
     font-size: 0.95rem;
   }
 
+  .group {
+    margin-top: 1.75rem;
+  }
+  .group-title {
+    margin: 0 0 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
   ul {
     list-style: none;
-    margin: 1.25rem 0 0;
+    margin: 0;
     padding: 0;
     display: grid;
     gap: 0.85rem;
   }
   a.card {
-    display: block;
-    padding: 1.1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
     border: 1px solid var(--border);
     border-radius: 12px;
     background: var(--panel);
@@ -97,9 +110,24 @@
     background: #1a1f28;
     transform: translateY(-2px);
   }
+  .thumb {
+    width: 132px;
+    height: 82px;
+    flex: 0 0 132px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0b0d11;
+    display: block;
+  }
+  .card-body { min-width: 0; }
   .name { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.2rem; }
   .desc { font-size: 0.9rem; color: var(--muted); }
   .ext::after { content: " \2197"; font-size: 0.8em; color: var(--muted); }
+  @media (max-width: 560px) {
+    a.card { flex-direction: column; align-items: flex-start; }
+    .thumb { width: 100%; height: 160px; flex-basis: auto; }
+  }
 </style>
 </head>
 <body>
@@ -109,62 +137,119 @@
       <div class="brand">Strings and Tines</div>
       <p>Random pages and web tools</p>
     </header>
-    <ul>
-      <li>
-        <a class="card" href="countdown-timer/">
-          <div class="name">Countdown Timer</div>
-          <div class="desc">Days, hours and minutes until an event, with a progress bar and themes.</div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="solaria-watch/">
-          <div class="name">Vacheron Constantin Watch Simulation</div>
-          <div class="desc">A dashboard for simulating the complications on the Vacheron Constantin Solaria Ultra Grande Complication watch.</div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="xeric-triptych-ii-watch/">
-          <div class="name">Xeric Triptych II Watch Simulation</div>
-          <div class="desc">Wandering hour watch. </div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="weather-dashboard/">
-          <div class="name">Weather Dashboard</div>
-          <div class="desc">Current conditions and forecast for Hamlin, NY.</div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="weather-channel-retro/">
-          <div class="name">Weather Channel Retro Forecast</div>
-          <div class="desc">See the weather forecast as it did back in the 90's</div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="https://stringsandtines.com/esp32-cyd-aquarium/?standalone=1">
-          <div class="name">Aquarium</div>
-          <div class="desc">A browser based aquarium.</div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="https://stringsandtines.com/pixie-tank">
-          <div class="name">Pixie Tank</div>
-          <div class="desc">Another browser based aquarium.</div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="https://stringsandtines.com/geoclock">
-          <div class="name">Geoclock</div>
-          <div class="desc">An homage to the classic Geochron clock.</div>
-        </a>
-      </li>
-      <li>
-        <a class="card" href="spectrum-clock">
-          <div class="name">Spectrum Clock</div>
-          <div class="desc">A clock inspired by old school Hi-Fi spectrum analyzers</div>
-        </a>
-      </li>
-    </ul>
+    <section class="group" aria-labelledby="weather-heading">
+      <h2 class="group-title" id="weather-heading">Weather</h2>
+      <ul>
+        <li>
+          <a class="card" href="weather-dashboard/">
+            <img class="thumb" src="assets/thumbs/weather-dashboard.jpg" alt="Weather Dashboard preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Weather Dashboard</div>
+              <div class="desc">Current conditions and forecast for Hamlin, NY.</div>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="weather-channel-retro/">
+            <img class="thumb" src="assets/thumbs/weather-retro.jpg" alt="Weather Channel Retro Forecast preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Weather Channel Retro Forecast</div>
+              <div class="desc">See the weather forecast as it did back in the 90's</div>
+            </div>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="group" aria-labelledby="timepieces-heading">
+      <h2 class="group-title" id="timepieces-heading">Timepieces</h2>
+      <ul>
+        <li>
+          <a class="card" href="solaria-watch/">
+            <img class="thumb" src="assets/thumbs/solaria.jpg" alt="Vacheron Constantin Watch Simulation preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Vacheron Constantin Watch Simulation</div>
+              <div class="desc">A dashboard for simulating the complications on the Vacheron Constantin Solaria Ultra Grande Complication watch.</div>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="xeric-triptych-ii-watch/">
+            <img class="thumb" src="assets/thumbs/triptych.jpg" alt="Xeric Triptych II Watch Simulation preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Xeric Triptych II Watch Simulation</div>
+              <div class="desc">Wandering hour watch. </div>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="xeric-soloscope-ii-watch/">
+            <img class="thumb" src="assets/thumbs/soloscope.jpg" alt="Xeric Soloscope II Watch Simulation preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Xeric Soloscope II Watch Simulation</div>
+              <div class="desc">Automatic watch with unusual display. </div>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="spectrum-clock/">
+            <img class="thumb" src="assets/thumbs/spectrum.jpg" alt="Spectrum Clock preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Spectrum Clock</div>
+              <div class="desc">A clock inspired by old school Hi-Fi spectrum analyzers</div>
+            </div>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="group" aria-labelledby="fishtanks-heading">
+      <h2 class="group-title" id="fishtanks-heading">Fishtanks</h2>
+      <ul>
+        <li>
+          <a class="card" href="https://stringsandtines.com/esp32-cyd-aquarium/?standalone=1">
+            <img class="thumb" src="assets/thumbs/aquarium.jpg" alt="Aquarium preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Aquarium</div>
+              <div class="desc">A browser based aquarium.</div>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="https://stringsandtines.com/pixie-tank">
+            <img class="thumb" src="assets/thumbs/pixie.jpg" alt="Pixie Tank preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Pixie Tank</div>
+              <div class="desc">Another browser based aquarium.</div>
+            </div>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="group" aria-labelledby="misc-heading">
+      <h2 class="group-title" id="misc-heading">Misc</h2>
+      <ul>
+        <li>
+          <a class="card" href="countdown-timer/">
+            <img class="thumb" src="assets/thumbs/countdown.jpg" alt="Countdown Timer preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Countdown Timer</div>
+              <div class="desc">Days, hours and minutes until an event, with a progress bar and themes.</div>
+            </div>
+          </a>
+        </li>
+        <li>
+          <a class="card" href="https://stringsandtines.com/geoclock">
+            <img class="thumb" src="assets/thumbs/geoclock.jpg" alt="Geoclock preview" loading="lazy" width="480" height="300">
+            <div class="card-body">
+              <div class="name">Geoclock</div>
+              <div class="desc">An homage to the classic Geochron clock.</div>
+            </div>
+          </a>
+        </li>
+      </ul>
+    </section>
   </main>
 </body>
 </html>
