@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Industrial Mechanical Clock</title>
+  <style>
+    /* Full-viewport lock with no scrollbars */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #14171c;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #dfe5ed;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #clockCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Translucent frosted-glass top-right gear toggle button */
+    .gear-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: rgba(24, 28, 34, 0.78);
+      border: 1px solid rgba(180, 125, 68, 0.45);
+      color: #c8cfd8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+
+    .gear-btn:hover {
+      border-color: rgba(212, 148, 76, 0.85);
+      color: #f0f4f8;
+      background: rgba(32, 37, 45, 0.92);
+    }
+
+    .gear-btn.active svg {
+      transform: rotate(60deg);
+    }
+
+    .gear-btn svg {
+      width: 20px;
+      height: 20px;
+      transition: transform 0.3s ease;
+    }
+
+    /* Compact translucent dropdown settings panel */
+    .settings-drawer {
+      position: fixed;
+      top: 62px;
+      right: 16px;
+      width: 248px;
+      background: rgba(20, 24, 30, 0.92);
+      border: 1px solid rgba(180, 125, 68, 0.4);
+      border-radius: 10px;
+      padding: 14px;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .settings-drawer.open {
+      display: flex;
+    }
+
+    .drawer-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #c88d52;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 6px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #8f9aa8;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(34, 39, 48, 0.85);
+      color: #9aa5b4;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: #dfe5ed;
+      border-color: rgba(180, 125, 68, 0.5);
+    }
+
+    .seg-btn.active {
+      background: rgba(180, 125, 68, 0.24);
+      border-color: #c88d52;
+      color: #f0f4f8;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* Color theme swatch grid */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .theme-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(34, 39, 48, 0.85);
+      color: #9aa5b4;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .theme-btn:hover {
+      color: #dfe5ed;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .theme-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--accent-color, #c88d52);
+      color: #f0f4f8;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="clockCanvas"></canvas>
+
+  <!-- Settings Toggle Button -->
+  <button id="gearToggle" class="gear-btn" aria-label="Toggle clock settings" title="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
+  <!-- Dropdown Settings Panel -->
+  <div id="settingsDrawer" class="settings-drawer" role="region" aria-label="Clock Settings">
+    <div class="drawer-title">Mechanical Control</div>
+
+    <div class="control-group">
+      <div class="control-label">Hours Display</div>
+      <div class="btn-row">
+        <button class="seg-btn active" data-format="12x2">1–12 × 2</button>
+        <button class="seg-btn" data-format="24">24H (00–23)</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">Motion (Seconds)</div>
+      <div class="btn-row">
+        <button class="seg-btn active" data-motion="sweep">Smooth Sweep</button>
+        <button class="seg-btn" data-motion="tick">Tick</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">Simulation Speed</div>
+      <div class="btn-row">
+        <button class="seg-btn active" data-speed="1">1x Live</button>
+        <button class="seg-btn" data-speed="60">60x</button>
+        <button class="seg-btn" data-speed="600">600x</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">Color Combination</div>
+      <div id="themeGrid" class="theme-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const canvas = document.getElementById('clockCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // 6 distinct high-contrast industrial color presets
+      const THEMES = {
+        gunmetal: {
+          name: 'Gunmetal & Copper',
+          bg: '#1b1f26',
+          chassisGrainLight: 'rgba(255, 255, 255, 0.045)',
+          chassisGrainDark: 'rgba(0, 0, 0, 0.065)',
+          bezelLight: '#505865',
+          bezelMid: '#2b3038',
+          bezelDark: '#181c22',
+          accentLight: '#c88d52',
+          accentMid: '#8c5d32',
+          accentDark: '#5e3b1c',
+          dialInner: '#22272f',
+          dialMid: '#181b21',
+          dialOuter: '#0e1014',
+          numeral: '#dfe5ed',
+          tickMajor: 'rgba(223, 229, 237, 0.85)',
+          tickMinor: 'rgba(160, 172, 188, 0.30)',
+          pointer: '#c88d52',
+          swatch: '#c88d52'
+        },
+        brass: {
+          name: 'Midnight Brass',
+          bg: '#141a24',
+          chassisGrainLight: 'rgba(210, 225, 255, 0.04)',
+          chassisGrainDark: 'rgba(0, 0, 0, 0.075)',
+          bezelLight: '#495466',
+          bezelMid: '#242b38',
+          bezelDark: '#11151d',
+          accentLight: '#d4b46a',
+          accentMid: '#9a7e3f',
+          accentDark: '#634f24',
+          dialInner: '#1a202c',
+          dialMid: '#11151d',
+          dialOuter: '#090c11',
+          numeral: '#f2ead9',
+          tickMajor: 'rgba(242, 234, 217, 0.85)',
+          tickMinor: 'rgba(180, 170, 148, 0.32)',
+          pointer: '#d4b46a',
+          swatch: '#d4b46a'
+        },
+        titanium: {
+          name: 'Raw Titanium',
+          bg: '#4b525c',
+          chassisGrainLight: 'rgba(255, 255, 255, 0.08)',
+          chassisGrainDark: 'rgba(20, 24, 30, 0.06)',
+          bezelLight: '#9aa4b2',
+          bezelMid: '#68717d',
+          bezelDark: '#3c424b',
+          accentLight: '#8ab4d6',
+          accentMid: '#5b82a1',
+          accentDark: '#38546b',
+          dialInner: '#2e333b',
+          dialMid: '#22262d',
+          dialOuter: '#14171c',
+          numeral: '#f5f8fc',
+          tickMajor: 'rgba(245, 248, 252, 0.88)',
+          tickMinor: 'rgba(195, 206, 218, 0.35)',
+          pointer: '#8ab4d6',
+          swatch: '#8ab4d6'
+        },
+        olive: {
+          name: 'Tactical Olive',
+          bg: '#2c3024',
+          chassisGrainLight: 'rgba(235, 240, 215, 0.045)',
+          chassisGrainDark: 'rgba(0, 0, 0, 0.07)',
+          bezelLight: '#59614a',
+          bezelMid: '#373d2e',
+          bezelDark: '#1e2119',
+          accentLight: '#d97236',
+          accentMid: '#a34e1f',
+          accentDark: '#6b3111',
+          dialInner: '#21241d',
+          dialMid: '#171a15',
+          dialOuter: '#0e100d',
+          numeral: '#ede8da',
+          tickMajor: 'rgba(237, 232, 218, 0.85)',
+          tickMinor: 'rgba(176, 172, 152, 0.32)',
+          pointer: '#d97236',
+          swatch: '#d97236'
+        },
+        crimson: {
+          name: 'Oxide Crimson',
+          bg: '#1c181a',
+          chassisGrainLight: 'rgba(255, 230, 230, 0.04)',
+          chassisGrainDark: 'rgba(0, 0, 0, 0.075)',
+          bezelLight: '#52494d',
+          bezelMid: '#2e292b',
+          bezelDark: '#181416',
+          accentLight: '#c44b4f',
+          accentMid: '#8f3033',
+          accentDark: '#591b1d',
+          dialInner: '#241f22',
+          dialMid: '#191517',
+          dialOuter: '#0e0c0d',
+          numeral: '#e6eaef',
+          tickMajor: 'rgba(230, 234, 239, 0.85)',
+          tickMinor: 'rgba(175, 165, 170, 0.30)',
+          pointer: '#c44b4f',
+          swatch: '#c44b4f'
+        },
+        cobalt: {
+          name: 'Cobalt Steel',
+          bg: '#19212b',
+          chassisGrainLight: 'rgba(200, 235, 255, 0.045)',
+          chassisGrainDark: 'rgba(0, 0, 0, 0.07)',
+          bezelLight: '#4e5f73',
+          bezelMid: '#2a3441',
+          bezelDark: '#161c24',
+          accentLight: '#4ea8de',
+          accentMid: '#2f76a3',
+          accentDark: '#1d4c6b',
+          dialInner: '#17202c',
+          dialMid: '#10161f',
+          dialOuter: '#080c12',
+          numeral: '#f0f6fc',
+          tickMajor: 'rgba(240, 246, 252, 0.88)',
+          tickMinor: 'rgba(160, 190, 215, 0.34)',
+          pointer: '#4ea8de',
+          swatch: '#4ea8de'
+        }
+      };
+
+      const themeKeys = Object.keys(THEMES);
+
+      // Select a random theme on page load, avoiding repeating the previous session's theme
+      function pickInitialThemeKey() {
+        let lastKey = null;
+        try {
+          lastKey = sessionStorage.getItem('industrialClockLastTheme');
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+        const candidates = themeKeys.filter((k) => k !== lastKey);
+        const pool = candidates.length > 0 ? candidates : themeKeys;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        try {
+          sessionStorage.setItem('industrialClockLastTheme', chosen);
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+        return chosen;
+      }
+
+      // Clock state
+      const state = {
+        hourFormat: '12x2',   // '12x2' | '24'
+        motion: 'sweep',      // 'sweep' | 'tick' (applies to seconds)
+        speed: 1,             // 1 | 60 | 600
+        themeKey: pickInitialThemeKey(),
+        simTimeMs: Date.now(),
+        lastFrameMs: performance.now()
+      };
+
+      function getTheme() {
+        return THEMES[state.themeKey] || THEMES.gunmetal;
+      }
+
+      // Mechanical jump animation state for Hours (24), Minutes (60), and Seconds (60)
+      const jumpAnim = {
+        hour: {
+          lastIndex: null,
+          currentAngle: null,
+          startAngle: 0,
+          targetAngle: 0,
+          startMs: 0,
+          duration: 350,
+          animating: false
+        },
+        minute: {
+          lastIndex: null,
+          currentAngle: null,
+          startAngle: 0,
+          targetAngle: 0,
+          startMs: 0,
+          duration: 250,
+          animating: false
+        },
+        second: {
+          lastIndex: null,
+          currentAngle: null,
+          startAngle: 0,
+          targetAngle: 0,
+          startMs: 0,
+          duration: 220,
+          animating: false
+        }
+      };
+
+      let metalPattern = null;
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+
+      /**
+       * Cubic-out easing with a very subtle mechanical detent overshoot/settle.
+       */
+      function easeDetent(t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        const c1 = 1.15; // Subtle overshoot factor for mechanical click feel
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(clamped - 1, 3) + c1 * Math.pow(clamped - 1, 2);
+      }
+
+      /**
+       * Compute shortest forward clockwise angular delta from a to b in [0, 2*PI).
+       */
+      function clockwiseDelta(fromAngle, toAngle) {
+        const twoPi = Math.PI * 2;
+        let diff = (toAngle - fromAngle) % twoPi;
+        if (diff < 0) diff += twoPi;
+        return diff;
+      }
+
+      /**
+       * Update a jumping wheel's mechanical angle smoothly clockwise when its discrete index changes.
+       */
+      function updateJumpWheel(anim, targetIndex, totalPositions, nowMs) {
+        const stepAngle = (Math.PI * 2) / totalPositions;
+        const targetModAngle = (targetIndex % totalPositions) * stepAngle;
+
+        // First frame initialization: lock directly onto current position
+        if (anim.lastIndex === null || anim.currentAngle === null) {
+          anim.lastIndex = targetIndex;
+          anim.currentAngle = targetModAngle;
+          anim.targetAngle = targetModAngle;
+          anim.startAngle = targetModAngle;
+          anim.animating = false;
+          return anim.currentAngle;
+        }
+
+        // Detect step change (hour or minute boundary crossed)
+        if (targetIndex !== anim.lastIndex) {
+          const delta = clockwiseDelta(anim.targetAngle, targetModAngle);
+          anim.lastIndex = targetIndex;
+          anim.startAngle = anim.currentAngle;
+          anim.targetAngle = anim.targetAngle + (delta > 0 ? delta : stepAngle);
+          anim.startMs = nowMs;
+          anim.animating = true;
+        }
+
+        // Progress active mechanical rotation
+        if (anim.animating) {
+          const elapsed = nowMs - anim.startMs;
+          const progress = elapsed / anim.duration;
+          if (progress >= 1) {
+            anim.currentAngle = anim.targetAngle % (Math.PI * 2);
+            anim.targetAngle = anim.currentAngle;
+            anim.animating = false;
+          } else {
+            const eased = easeDetent(progress);
+            anim.currentAngle = anim.startAngle + (anim.targetAngle - anim.startAngle) * eased;
+          }
+        }
+
+        return anim.currentAngle;
+      }
+
+      /**
+       * Immediately resync jump wheels (used when snapping back to 1x Live).
+       */
+      function resetJumpAnimations() {
+        jumpAnim.hour.lastIndex = null;
+        jumpAnim.hour.animating = false;
+        jumpAnim.minute.lastIndex = null;
+        jumpAnim.minute.animating = false;
+        jumpAnim.second.lastIndex = null;
+        jumpAnim.second.animating = false;
+      }
+
+      // Settings UI wiring
+      const gearToggle = document.getElementById('gearToggle');
+      const settingsDrawer = document.getElementById('settingsDrawer');
+
+      gearToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = settingsDrawer.classList.toggle('open');
+        gearToggle.classList.toggle('active', isOpen);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!settingsDrawer.contains(e.target) && !gearToggle.contains(e.target)) {
+          settingsDrawer.classList.remove('open');
+          gearToggle.classList.remove('active');
+        }
+      });
+
+      document.querySelectorAll('[data-format]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.hourFormat = btn.dataset.format;
+          document.querySelectorAll('[data-format]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      document.querySelectorAll('[data-motion]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.motion = btn.dataset.motion;
+          jumpAnim.second.lastIndex = null;
+          jumpAnim.second.animating = false;
+          document.querySelectorAll('[data-motion]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      document.querySelectorAll('[data-speed]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const newSpeed = Number(btn.dataset.speed);
+          if (newSpeed === 1) {
+            state.simTimeMs = Date.now();
+            resetJumpAnimations();
+          }
+          state.speed = newSpeed;
+          document.querySelectorAll('[data-speed]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      // Build and wire Color Combination swatch buttons
+      const themeGrid = document.getElementById('themeGrid');
+
+      function applyTheme(key) {
+        if (!THEMES[key]) return;
+        state.themeKey = key;
+        const t = getTheme();
+        document.body.style.backgroundColor = t.bg;
+        document.documentElement.style.setProperty('--accent-color', t.accentLight);
+        metalPattern = createBrushedMetalPattern();
+        try {
+          sessionStorage.setItem('industrialClockLastTheme', key);
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+        themeGrid.querySelectorAll('.theme-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.theme === key);
+        });
+      }
+
+      themeKeys.forEach((key) => {
+        const t = THEMES[key];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'theme-btn' + (key === state.themeKey ? ' active' : '');
+        btn.dataset.theme = key;
+        btn.innerHTML = `<span class="swatch-dot" style="background:${t.swatch};"></span><span>${t.name}</span>`;
+        btn.addEventListener('click', () => applyTheme(key));
+        themeGrid.appendChild(btn);
+      });
+
+      /**
+       * Generate an offscreen brushed-metal canvas pattern with fine horizontal
+       * machining lines and subtle industrial grid seams using the active theme.
+       */
+      function createBrushedMetalPattern() {
+        const t = getTheme();
+        const tile = document.createElement('canvas');
+        tile.width = 256;
+        tile.height = 256;
+        const tctx = tile.getContext('2d');
+
+        tctx.fillStyle = t.bg;
+        tctx.fillRect(0, 0, 256, 256);
+
+        for (let y = 0; y < 256; y++) {
+          tctx.fillStyle = Math.random() > 0.5 ? t.chassisGrainLight : t.chassisGrainDark;
+          tctx.fillRect(0, y, 256, 1);
+        }
+
+        tctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+        tctx.lineWidth = 1;
+        for (let x = 0; x < 256; x += 32) {
+          tctx.beginPath();
+          tctx.moveTo(x + 0.5, 0);
+          tctx.lineTo(x + 0.5, 256);
+          tctx.stroke();
+        }
+        for (let y = 0; y < 256; y += 32) {
+          tctx.beginPath();
+          tctx.moveTo(0, y + 0.5);
+          tctx.lineTo(256, y + 0.5);
+          tctx.stroke();
+        }
+
+        return ctx.createPattern(tile, 'repeat');
+      }
+
+      /**
+       * Resize canvas to match viewport dimensions and device pixel ratio.
+       */
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        metalPattern = createBrushedMetalPattern();
+      }
+
+      window.addEventListener('resize', resize);
+
+      /**
+       * Draw a recessed industrial hex bolt.
+       */
+      function drawHexBolt(x, y, r) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.fill();
+
+        const headGrad = ctx.createLinearGradient(-r, -r, r, r);
+        headGrad.addColorStop(0, '#5a6270');
+        headGrad.addColorStop(1, '#252a32');
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = headGrad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const px = Math.cos(a) * r * 0.55;
+          const py = Math.sin(a) * r * 0.55;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#12151a';
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /**
+       * Draw a machined bezel with a subtle themed inner accent ring.
+       */
+      function drawDialBezel(cx, cy, r, thickness) {
+        const t = getTheme();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + thickness * 1.15, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.lineWidth = thickness * 0.9;
+        ctx.stroke();
+
+        const steelGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+        steelGrad.addColorStop(0, t.bezelLight);
+        steelGrad.addColorStop(0.5, t.bezelMid);
+        steelGrad.addColorStop(1, t.bezelDark);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + thickness * 0.55, 0, Math.PI * 2);
+        ctx.strokeStyle = steelGrad;
+        ctx.lineWidth = thickness * 0.75;
+        ctx.stroke();
+
+        const accentGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+        accentGrad.addColorStop(0, t.accentLight);
+        accentGrad.addColorStop(0.45, t.accentMid);
+        accentGrad.addColorStop(1, t.accentDark);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + thickness * 0.14, 0, Math.PI * 2);
+        ctx.strokeStyle = accentGrad;
+        ctx.lineWidth = Math.max(1.5, thickness * 0.24);
+        ctx.stroke();
+      }
+
+      /**
+       * Draw a dark recessed matte anodized dial face with subtle concentric lathe rings.
+       */
+      function drawDialFace(cx, cy, r) {
+        const t = getTheme();
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        const faceGrad = ctx.createRadialGradient(cx, cy, r * 0.05, cx, cy, r);
+        faceGrad.addColorStop(0, t.dialInner);
+        faceGrad.addColorStop(0.7, t.dialMid);
+        faceGrad.addColorStop(1, t.dialOuter);
+        ctx.fillStyle = faceGrad;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.028)';
+        ctx.lineWidth = 1;
+        for (let gr = r * 0.22; gr < r * 0.96; gr += r * 0.12) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, gr, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const rimShadow = ctx.createRadialGradient(cx, cy, r * 0.84, cx, cy, r);
+        rimShadow.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        rimShadow.addColorStop(1, 'rgba(0, 0, 0, 0.65)');
+        ctx.fillStyle = rimShadow;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        ctx.restore();
+      }
+
+      /**
+       * Draw a subtle themed triangular pointer marker.
+       */
+      function drawPointerTriangle(x, y, angle, size) {
+        const t = getTheme();
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.7);
+        ctx.lineTo(size * 1.1, 0);
+        ctx.lineTo(0, size * 0.7);
+        ctx.closePath();
+        ctx.fillStyle = t.pointer;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /**
+       * Compute angular offset on the Day wheel (1..31) across 336 degrees,
+       * leaving a clean 24-degree gap between 31 and 1.
+       */
+      function getDayOffsetRad(d) {
+        const spanRad = (336 * Math.PI) / 180;
+        const stepRad = spanRad / 30;
+        return (d - 1) * stepRad;
+      }
+
+      /**
+       * Main animation loop rendering all four strictly clockwise wheels.
+       */
+      function render(nowMs) {
+        const t = getTheme();
+        const dt = nowMs - state.lastFrameMs;
+        state.lastFrameMs = nowMs;
+
+        if (state.speed === 1) {
+          state.simTimeMs = Date.now();
+        } else {
+          state.simTimeMs += dt * state.speed;
+        }
+
+        const date = new Date(state.simTimeMs);
+        const rawMs = date.getMilliseconds();
+        const rawSec = date.getSeconds();
+        const rawMin = date.getMinutes();
+        const rawHour = date.getHours();   // 0..23
+        const dayOfMonth = date.getDate(); // 1..31
+        const continuousSec = rawSec + rawMs / 1000;
+
+        // Mechanical jump rotations (strictly clockwise with subtle detent easing)
+        const hourRot = updateJumpWheel(jumpAnim.hour, rawHour, 24, nowMs);
+        const minRot = updateJumpWheel(jumpAnim.minute, rawMin, 60, nowMs);
+        const secRot = state.motion === 'sweep'
+          ? (continuousSec / 60) * Math.PI * 2
+          : updateJumpWheel(jumpAnim.second, rawSec, 60, nowMs);
+
+        // 0. Brushed-metal chassis background
+        ctx.fillStyle = metalPattern || t.bg;
+        ctx.fillRect(0, 0, width, height);
+
+        const vig = ctx.createRadialGradient(
+          width / 2, height / 2, Math.min(width, height) * 0.2,
+          width / 2, height / 2, Math.max(width, height) * 0.78
+        );
+        vig.addColorStop(0, 'rgba(255, 255, 255, 0.03)');
+        vig.addColorStop(1, 'rgba(0, 0, 0, 0.58)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, width, height);
+
+        // Responsive layout geometry: centered at (50%, 50%)
+        // Scale primarily from viewport height while ensuring central reading areas fit comfortably
+        const cx = width / 2;
+        const cy = height / 2;
+        const minDim = Math.min(width, height);
+
+        const gap = Math.max(26, minDim * 0.055);
+        const R = Math.min(height * 0.44, (width - gap * 2) * 0.46);
+        const hourCx = cx - gap / 2 - R; // Right edge at cx - gap/2
+        const minCx = cx + gap / 2 + R;  // Left edge at cx + gap/2
+
+        // Equal-sized compact Day (top) & Seconds (bottom) wheels
+        const rSmall = Math.max(58, Math.min(R * 0.36, height * 0.195));
+        const verticalClearance = Math.max(26, rSmall * 0.42);
+        const dayCy = cy - verticalClearance - rSmall;
+        const secCy = cy + verticalClearance + rSmall;
+        const bezelThick = Math.max(8, R * 0.038);
+
+        // Corner hex bolts
+        const boltPad = Math.max(22, minDim * 0.035);
+        const boltR = Math.max(6, Math.min(10, minDim * 0.013));
+        drawHexBolt(boltPad, boltPad, boltR);
+        drawHexBolt(width - boltPad, boltPad, boltR);
+        drawHexBolt(boltPad, height - boltPad, boltR);
+        drawHexBolt(width - boltPad, height - boltPad, boltR);
+
+        // Central recessed mounting plate behind Day, Reading Bridge, and Seconds
+        const plateW = gap + rSmall * 2.35;
+        const plateH = (secCy - dayCy) + rSmall * 2.32;
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 12, 16, 0.42)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(cx - plateW / 2, cy - plateH / 2, plateW, plateH, 18);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // ------------------------------------------------------------------
+        // 1. LEFT HOURS WHEEL (full circle drawn as much as fits viewport, Jump Hour, 3 o'clock upright)
+        // ------------------------------------------------------------------
+        drawDialBezel(hourCx, cy, R, bezelThick);
+        drawDialFace(hourCx, cy, R);
+
+        ctx.save();
+        ctx.translate(hourCx, cy);
+        ctx.rotate(hourRot);
+
+        // 24 evenly spaced hour tick marks + subtle half-step ticks
+        for (let i = 0; i < 48; i++) {
+          const a = -(i / 48) * Math.PI * 2;
+          const isMajor = i % 2 === 0;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.beginPath();
+          ctx.moveTo(R * (isMajor ? 0.90 : 0.945), 0);
+          ctx.lineTo(R * 0.985, 0);
+          ctx.strokeStyle = isMajor ? t.tickMajor : t.tickMinor;
+          ctx.lineWidth = isMajor ? 2.2 : 1.0;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 24 Hour numerals (1-12 twice by default, or 00-23 in 24H mode), upright at 3 o'clock
+        const hourFontSize = Math.round(R * 0.115);
+        ctx.font = `700 ${hourFontSize}px "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = t.numeral;
+
+        for (let h = 0; h < 24; h++) {
+          const a = -(h / 24) * Math.PI * 2;
+          let label;
+          if (state.hourFormat === '12x2') {
+            const h12 = h % 12;
+            label = String(h12 === 0 ? 12 : h12);
+          } else {
+            label = String(h).padStart(2, '0');
+          }
+          ctx.save();
+          ctx.rotate(a);
+          ctx.translate(R * 0.785, 0);
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // ------------------------------------------------------------------
+        // 2. RIGHT MINUTES WHEEL (full circle drawn as much as fits viewport, odd numbers printed, Jumping Minute, 9 o'clock upright)
+        // ------------------------------------------------------------------
+        drawDialBezel(minCx, cy, R, bezelThick);
+        drawDialFace(minCx, cy, R);
+
+        ctx.save();
+        ctx.translate(minCx, cy);
+        ctx.rotate(minRot);
+
+        // 60 minute tick marks (slightly emphasize odd minutes matching printed numerals)
+        for (let m = 0; m < 60; m++) {
+          const a = Math.PI - (m / 60) * Math.PI * 2;
+          const isOdd = m % 2 === 1;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.beginPath();
+          ctx.moveTo(R * (isOdd ? 0.90 : 0.945), 0);
+          ctx.lineTo(R * 0.985, 0);
+          ctx.strokeStyle = isOdd ? t.tickMajor : t.tickMinor;
+          ctx.lineWidth = isOdd ? 2.0 : 1.0;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // All ODD minute numerals (1, 3, 5, ..., 59) upright at 9 o'clock
+        const minFontSize = Math.round(R * 0.082);
+        ctx.font = `700 ${minFontSize}px "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = t.numeral;
+
+        for (let m = 1; m < 60; m += 2) {
+          const a = Math.PI - (m / 60) * Math.PI * 2;
+          const label = String(m).padStart(2, '0');
+          ctx.save();
+          ctx.rotate(a);
+          ctx.translate(R * 0.805, 0);
+          ctx.rotate(-Math.PI);
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // ------------------------------------------------------------------
+        // 3. TOP DAY WHEEL (336 deg span, odd numerals 1..31, upright at 6 o'clock)
+        // ------------------------------------------------------------------
+        drawDialBezel(cx, dayCy, rSmall, bezelThick * 0.65);
+        drawDialFace(cx, dayCy, rSmall);
+
+        ctx.save();
+        ctx.translate(cx, dayCy);
+        const dayRot = getDayOffsetRad(dayOfMonth);
+        ctx.rotate(dayRot);
+
+        // Tick marks for all 1..31 days
+        for (let d = 1; d <= 31; d++) {
+          const a = Math.PI / 2 - getDayOffsetRad(d);
+          const isOdd = d % 2 === 1;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.beginPath();
+          ctx.moveTo(rSmall * (isOdd ? 0.86 : 0.91), 0);
+          ctx.lineTo(rSmall * 0.97, 0);
+          ctx.strokeStyle = isOdd ? t.tickMajor : t.tickMinor;
+          ctx.lineWidth = isOdd ? 1.6 : 1.0;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Odd day numerals only (1, 3, 5, ..., 31) upright at 6 o'clock
+        const dayFontSize = Math.max(9, Math.round(rSmall * 0.16));
+        ctx.font = `700 ${dayFontSize}px "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = t.numeral;
+
+        for (let d = 1; d <= 31; d += 2) {
+          const a = Math.PI / 2 - getDayOffsetRad(d);
+          ctx.save();
+          ctx.rotate(a);
+          ctx.translate(rSmall * 0.71, 0);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(String(d), 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // ------------------------------------------------------------------
+        // 4. BOTTOM SECONDS WHEEL (60 ticks, 5s numerals upright at 12 o'clock)
+        // ------------------------------------------------------------------
+        drawDialBezel(cx, secCy, rSmall, bezelThick * 0.65);
+        drawDialFace(cx, secCy, rSmall);
+
+        ctx.save();
+        ctx.translate(cx, secCy);
+        ctx.rotate(secRot);
+
+        // 60 second tick marks
+        for (let s = 0; s < 60; s++) {
+          const a = -Math.PI / 2 - (s / 60) * Math.PI * 2;
+          const isMajor = s % 5 === 0;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.beginPath();
+          ctx.moveTo(rSmall * (isMajor ? 0.85 : 0.915), 0);
+          ctx.lineTo(rSmall * 0.97, 0);
+          ctx.strokeStyle = isMajor ? t.tickMajor : t.tickMinor;
+          ctx.lineWidth = isMajor ? 1.8 : 1.0;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Bold 5-second numerals (00, 05, ..., 55) upright at 12 o'clock
+        const secFontSize = Math.max(9, Math.round(rSmall * 0.165));
+        ctx.font = `700 ${secFontSize}px "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = t.numeral;
+
+        for (let s = 0; s < 60; s += 5) {
+          const a = -Math.PI / 2 - (s / 60) * Math.PI * 2;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.translate(rSmall * 0.69, 0);
+          ctx.rotate(Math.PI / 2);
+          ctx.fillText(String(s).padStart(2, '0'), 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // ------------------------------------------------------------------
+        // 5. CENTRAL READING BRIDGE MARKERS (pointer triangles + center dot only)
+        // ------------------------------------------------------------------
+        ctx.save();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = t.pointer;
+        ctx.fill();
+
+        const triSize = Math.max(6, Math.min(9, minDim * 0.011));
+        drawPointerTriangle(cx - gap / 2 + 2, cy, Math.PI, triSize);           // 3 o'clock Hours
+        drawPointerTriangle(cx + gap / 2 - 2, cy, 0, triSize);                 // 9 o'clock Minutes
+        drawPointerTriangle(cx, dayCy + rSmall + 2, -Math.PI / 2, triSize);    // 6 o'clock Day
+        drawPointerTriangle(cx, secCy - rSmall - 2, Math.PI / 2, triSize);     // 12 o'clock Seconds
+
+        ctx.restore();
+
+        requestAnimationFrame(render);
+      }
+
+      window.onload = function () {
+        resize();
+        applyTheme(state.themeKey);
+        requestAnimationFrame(render);
+      };
+    })();
+  </script>
+</body>
+</html>
