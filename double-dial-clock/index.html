@@ -216,8 +216,8 @@
     <div class="control-group">
       <div class="control-label">Motion (Seconds)</div>
       <div class="btn-row">
-        <button class="seg-btn active" data-motion="sweep">Smooth Sweep</button>
-        <button class="seg-btn" data-motion="tick">Tick</button>
+        <button class="seg-btn" data-motion="sweep">Smooth Sweep</button>
+        <button class="seg-btn active" data-motion="tick">Tick</button>
       </div>
     </div>
 
@@ -391,7 +391,7 @@
       // Clock state
       const state = {
         hourFormat: '12x2',   // '12x2' | '24'
-        motion: 'sweep',      // 'sweep' | 'tick' (applies to seconds)
+        motion: 'tick',       // 'sweep' | 'tick' (applies to seconds)
         speed: 1,             // 1 | 60 | 600
         themeKey: pickInitialThemeKey(),
         simTimeMs: Date.now(),
