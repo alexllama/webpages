@@ -663,13 +663,6 @@
             <!-- 2. OUTER CHAPTER RING (60-SECOND TRACK) -->
             <g id="outerChapterRing"></g>
 
-            <!-- 3. XERIC 'X' EMBLEM AT 9 O'CLOCK -->
-            <g transform="translate(68, 200)" filter="url(#softShadow)">
-              <!-- Mirrored Crescent / Hyperbolic Xeric Logo -->
-              <path d="M -14,-11 C -5,-11 -2,-4 -2,0 C -2,4 -5,11 -14,11 L -14,7.5 C -8,7.5 -5.5,3 -5.5,0 C -5.5,-3 -8,-7.5 -14,-7.5 Z" fill="url(#metalBridgeGrad)"/>
-              <path d="M 14,-11 C 5,-11 2,-4 2,0 C 2,4 5,11 14,11 L 14,7.5 C 8,7.5 5.5,3 5.5,0 C 5.5,-3 8,-7.5 14,-7.5 Z" fill="url(#metalBridgeGrad)"/>
-            </g>
-
             <!-- 4. RIGHT-HAND RETROGRADE MINUTE SCALE (00 TO 60, -60° TO +60°) -->
             <g id="minuteArcTrack">
               <!-- Crescent Background Sector for Minute Track -->
@@ -900,7 +893,7 @@
           const rad = (slotAngleDeg * Math.PI) / 180;
           const nx = rNum * Math.cos(rad);
           const ny = rNum * Math.sin(rad);
-          const textRot = slotAngleDeg + 90;
+          const textRot = slotAngleDeg;
 
           numeralsMarkup += `
             <text x="${nx.toFixed(2)}" y="${ny.toFixed(2)}"
