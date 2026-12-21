@@ -120,6 +120,29 @@
     background: #0b0d11;
     display: block;
   }
+  .thumb-collage {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 1px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--border);
+  }
+  .thumb-collage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .thumb-collage .more {
+    display: grid;
+    place-items: center;
+    background: #0b0d11;
+    color: var(--accent);
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
   .card-body { min-width: 0; }
   .name { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.2rem; }
   .desc { font-size: 0.9rem; color: var(--muted); }
@@ -164,6 +187,22 @@
     <section class="group" aria-labelledby="timepieces-heading">
       <h2 class="group-title" id="timepieces-heading">Timepieces</h2>
       <ul>
+        <li>
+          <a class="card" href="random-clock/">
+            <div class="thumb thumb-collage" aria-hidden="true">
+              <img src="assets/thumbs/solaria.jpg" alt="" width="480" height="300">
+              <img src="assets/thumbs/triptych.jpg" alt="" width="480" height="300">
+              <img src="assets/thumbs/soloscope.jpg" alt="" width="480" height="300">
+              <img src="assets/thumbs/double-dial-clock.jpg" alt="" width="480" height="300">
+              <img src="assets/thumbs/spectrum.jpg" alt="" width="480" height="300">
+              <span class="more">?</span>
+            </div>
+            <div class="card-body">
+              <div class="name">Random Clock</div>
+              <div class="desc">Loads one of these clocks at random. Reload for another.</div>
+            </div>
+          </a>
+        </li>
         <li>
           <a class="card" href="solaria-watch/">
             <img class="thumb" src="assets/thumbs/solaria.jpg" alt="Vacheron Constantin Watch Simulation preview" loading="lazy" width="480" height="300">
