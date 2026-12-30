@@ -474,6 +474,22 @@
 
       const PRESET_KEYS = Object.keys(PRESETS);
       const LAST_PRESET_STORAGE_KEY = 'ressence_type7_last_preset';
+      const GMT_STORAGE_KEY = 'ressence_type7_gmt_offset';
+
+      function loadSavedGmtOffset() {
+        try {
+          const saved = localStorage.getItem(GMT_STORAGE_KEY);
+          if (saved !== null) {
+            const parsed = parseInt(saved, 10);
+            if (!Number.isNaN(parsed) && parsed >= -12 && parsed <= 14) {
+              return parsed;
+            }
+          }
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+        return 0;
+      }
 
       function pickRandomPresetOnLoad() {
         let lastKey = null;
@@ -497,11 +513,25 @@
       const state = {
         presetKey: pickRandomPresetOnLoad(),
         speed: 1,
-        gmtOffset: 0,
+        gmtOffset: loadSavedGmtOffset(),
         lume: false,
         simBaseMs: Date.now(),
         realBaseMs: performance.now()
       };
+
+      // Settings drawer toggle & outside-click close
+      settingsToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = settingsDrawer.classList.toggle('open');
+        settingsToggle.classList.toggle('open', isOpen);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!settingsDrawer.contains(e.target) && !settingsToggle.contains(e.target)) {
+          settingsDrawer.classList.remove('open');
+          settingsToggle.classList.remove('open');
+        }
+      });
 
       // Build preset buttons
       PRESET_KEYS.forEach((key) => {
@@ -527,23 +557,16 @@
         gmtSelect.appendChild(opt);
       }
 
+      gmtOffsetValue.textContent = `GMT ${state.gmtOffset >= 0 ? '+' : ''}${state.gmtOffset}`;
+
       gmtSelect.addEventListener('change', () => {
         state.gmtOffset = parseInt(gmtSelect.value, 10) || 0;
         const sign = state.gmtOffset >= 0 ? '+' : '';
         gmtOffsetValue.textContent = `GMT ${sign}${state.gmtOffset}`;
-      });
-
-      // Settings drawer toggle
-      settingsToggle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = settingsDrawer.classList.toggle('open');
-        settingsToggle.classList.toggle('open', isOpen);
-      });
-
-      document.addEventListener('click', (e) => {
-        if (!settingsDrawer.contains(e.target) && !settingsToggle.contains(e.target)) {
-          settingsDrawer.classList.remove('open');
-          settingsToggle.classList.remove('open');
+        try {
+          localStorage.setItem(GMT_STORAGE_KEY, String(state.gmtOffset));
+        } catch (err) {
+          // Ignore storage restrictions
         }
       });
 
@@ -724,7 +747,7 @@
         ctx.stroke();
 
         // Minute pointer integrated on main ROCS disc (points to 12 o'clock on the disc)
-        drawPointerHand(discR * 0.62, discR * 0.98, Math.max(5, discR * 0.048), isLume ? p.lumeColor : p.handPrimary, glow);
+        drawPointerHand(discR * 0.34, discR * 1.08, Math.max(5, discR * 0.052), isLume ? p.lumeColor : p.handPrimary, glow);
 
         // Helper to draw a counter-rotating planetary sub-dial that stays upright
         function drawSubDial(localX, localY, radius, drawContents) {
@@ -779,7 +802,7 @@
 
         // B. GMT 24-Hour Sub-dial (upper-left)
         const gR = discR * 0.27;
-        drawSubDial(-discR * 0.36, -discR * 0.32, gR, (r) => {
+        drawSubDial(-discR * 0.37, -discR * 0.32, gR, (r) => {
           // Day / Night half-shading
           ctx.beginPath();
           ctx.arc(0, 0, r * 0.92, -Math.PI / 2, Math.PI / 2, false);
@@ -823,7 +846,7 @@
 
         // C. Runner / Seconds Sub-dial (upper-right)
         const sR = discR * 0.24;
-        drawSubDial(discR * 0.38, -discR * 0.32, sR, (r) => {
+        drawSubDial(discR * 0.37, -discR * 0.32, sR, (r) => {
           for (let s = 0; s < 60; s += 5) {
             const ang = (s / 60) * Math.PI * 2;
             const isCard = s % 15 === 0;
