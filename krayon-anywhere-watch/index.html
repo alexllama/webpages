@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Krayon Anywhere — Calibre C030</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #1d222c 0%, #101319 58%, #07090d 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #e9edf3;
+    }
+
+    /* Full-viewport centered stage */
+    #stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      perspective: 1600px;
+    }
+
+    /* 3D flip wrapper for Front Dial / Caseback Cal. C030 */
+    #watchWrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #watchWrap.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .face-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+    }
+
+    canvas {
+      display: block;
+      cursor: pointer;
+    }
+
+    /* Subtle frosted-glass top-left Krayon brand logo link */
+    #brandLogoLink {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 9999px;
+      background: rgba(20, 24, 32, 0.56);
+      border: 1px solid rgba(226, 190, 155, 0.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      text-decoration: none;
+      transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    #brandLogoLink:hover {
+      background: rgba(34, 40, 52, 0.78);
+      border-color: rgba(226, 190, 155, 0.55);
+      transform: scale(1.04);
+    }
+    #brandLogoImg {
+      display: block;
+      height: 18px;
+      width: auto;
+      max-width: 140px;
+      filter: brightness(0) invert(1) opacity(0.92);
+    }
+    @media (max-width: 640px) {
+      #brandLogoLink {
+        top: 12px;
+        left: 12px;
+        padding: 7px 11px;
+      }
+      #brandLogoImg {
+        height: 15px;
+        max-width: 112px;
+      }
+    }
+
+    /* Subtle frosted-glass top-right settings toggle & drawer */
+    #settingsToggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 60;
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: rgba(20, 24, 32, 0.56);
+      border: 1px solid rgba(226, 190, 155, 0.28);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #e6c6a8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    #settingsToggle:hover {
+      background: rgba(34, 40, 52, 0.78);
+      border-color: rgba(226, 190, 155, 0.55);
+      transform: scale(1.05);
+    }
+    #settingsToggle svg {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #settingsToggle.open svg {
+      transform: rotate(90deg);
+    }
+
+    #settingsDrawer {
+      position: fixed;
+      top: 68px;
+      right: 16px;
+      z-index: 55;
+      width: min(330px, calc(100vw - 32px));
+      max-height: calc(100vh - 88px);
+      overflow-y: auto;
+      border-radius: 18px;
+      background: rgba(16, 19, 26, 0.82);
+      border: 1px solid rgba(226, 190, 155, 0.22);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+      padding: 16px;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #settingsDrawer.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    #settingsDrawer::-webkit-scrollbar { width: 5px; }
+    #settingsDrawer::-webkit-scrollbar-thumb { background: rgba(226, 190, 155, 0.25); border-radius: 9999px; }
+
+    .ctrl-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #c9a787;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+    .glass-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: #f1f4f8;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .glass-input:focus {
+      border-color: rgba(226, 190, 155, 0.65);
+      background: rgba(255, 255, 255, 0.09);
+    }
+    .glass-input option {
+      background: #141821;
+      color: #f1f4f8;
+    }
+
+    .pill-btn {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cfd6e2;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .pill-btn:hover {
+      background: rgba(226, 190, 155, 0.14);
+      border-color: rgba(226, 190, 155, 0.35);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, #d7ad86 0%, #a97752 100%);
+      color: #141210;
+      border-color: #e6c6a8;
+      font-weight: 600;
+    }
+
+    input[type="range"].season-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #2b3f66 0%, #d8ba8c 25%, #f0d7a8 50%, #d8ba8c 75%, #2b3f66 100%);
+      outline: none;
+    }
+    input[type="range"].season-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f3dcc2;
+      border: 2px solid #8a5e3b;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top-Left Krayon Brand Logo Link -->
+  <a
+    id="brandLogoLink"
+    href="https://www.krayon.ch/anywhere.php"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Krayon Anywhere Official Page"
+  >
+    <img
+      id="brandLogoImg"
+      src="https://www.krayon.ch/files/img/krayon-logo.svg"
+      alt="Krayon"
+    />
+  </a>
+
+  <!-- Main Watch Viewport -->
+  <main id="stage">
+    <div id="watchWrap">
+      <div class="face face-front">
+        <canvas id="watchCanvas" title="Click watch crown or use top-right settings to flip or calibrate"></canvas>
+      </div>
+      <div class="face face-back">
+        <canvas id="casebackCanvas" title="Calibre C030 — Click to return to dial"></canvas>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Translucent Settings Button -->
+  <button id="settingsToggle" aria-label="Open Watch Settings" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
+  <!-- Settings Dropdown Drawer -->
+  <aside id="settingsDrawer" aria-hidden="true">
+    <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+      <div>
+        <div class="serif text-lg font-semibold tracking-wider text-[#f0d6ba] leading-none">KRAYON ANYWHERE</div>
+        <div class="text-[10px] tracking-[0.16em] uppercase text-slate-400 mt-1">Calibre C030 • Mechanical Simulation</div>
+      </div>
+      <div id="liveTimeBadge" class="mono text-[11px] text-[#e6c6a8] bg-white/5 border border-white/10 px-2 py-1 rounded-md">--:--</div>
+    </div>
+
+    <!-- 1. Location Calibration -->
+    <section class="mb-4">
+      <div class="ctrl-label">
+        <span>Location Calibration</span>
+        <span id="hemiBadge" class="mono text-[10px] text-slate-400">43.29°N</span>
+      </div>
+      <select id="cityPreset" class="glass-input mb-2">
+        <option value="hamlin">Hamlin, NY (43.29° N, 77.94° W)</option>
+        <option value="nyc">New York, NY (40.71° N, 74.01° W)</option>
+        <option value="london">London, UK (51.51° N, 0.13° W)</option>
+        <option value="geneva">Geneva, CH (46.20° N, 6.14° E)</option>
+        <option value="tokyo">Tokyo, JP (35.68° N, 139.65° E)</option>
+        <option value="sydney">Sydney, AU (33.87° S, 151.21° E)</option>
+        <option value="reykjavik">Reykjavik, IS (64.15° N, 21.94° W)</option>
+        <option value="singapore">Singapore, SG (1.35° N, 103.82° E)</option>
+        <option value="perth">Perth, WA (31.95° S, 115.86° E)</option>
+        <option value="anchorage">Anchorage, AK (61.22° N, 149.90° W)</option>
+      </select>
+      <div class="grid grid-cols-2 gap-2 mb-2.5">
+        <div>
+          <label class="text-[10px] text-slate-400 block mb-1">Latitude (-66° to +66°)</label>
+          <input id="latInput" type="number" step="0.01" min="-66" max="66" value="43.2884" class="glass-input mono" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400 block mb-1">Longitude (-180° to +180°)</label>
+          <input id="lonInput" type="number" step="0.01" min="-180" max="180" value="-77.9395" class="glass-input mono" />
+        </div>
+      </div>
+
+      <!-- Solar Ephemeris Readouts -->
+      <div class="grid grid-cols-3 gap-1.5 bg-black/30 border border-white/10 rounded-xl p-2 text-center">
+        <div>
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Sunrise</div>
+          <div id="readoutSunrise" class="mono text-xs text-[#f0d6ba] font-medium mt-0.5">--:--</div>
+        </div>
+        <div class="border-x border-white/10">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Sunset</div>
+          <div id="readoutSunset" class="mono text-xs text-[#f0d6ba] font-medium mt-0.5">--:--</div>
+        </div>
+        <div>
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Day Length</div>
+          <div id="readoutDayLen" class="mono text-xs text-sky-200 font-medium mt-0.5">--h --m</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Date & Season Scrubber -->
+    <section class="mb-4">
+      <div class="ctrl-label">
+        <span>Date & Season Scrubber</span>
+        <span id="seasonDateLabel" class="mono text-[10px] text-[#e6c6a8]">Dec 29</span>
+      </div>
+      <input id="doySlider" type="range" min="1" max="365" value="363" class="season-slider mb-2" />
+      <div class="flex gap-1.5">
+        <button class="pill-btn season-btn" data-doy="80">Eqnx (Mar)</button>
+        <button class="pill-btn season-btn" data-doy="172">Solst (Jun)</button>
+        <button class="pill-btn season-btn" data-doy="266">Eqnx (Sep)</button>
+        <button class="pill-btn season-btn" data-doy="355">Solst (Dec)</button>
+      </div>
+    </section>
+
+    <!-- 3. Time Speed Controls -->
+    <section class="mb-4">
+      <div class="ctrl-label">
+        <span>Time Speed</span>
+        <span id="speedStatus" class="mono text-[10px] text-emerald-300">LIVE</span>
+      </div>
+      <div class="flex gap-1.5">
+        <button class="pill-btn speed-btn active" data-speed="1">1x Live</button>
+        <button class="pill-btn speed-btn" data-speed="60">60x</button>
+        <button class="pill-btn speed-btn" data-speed="600">600x</button>
+        <button class="pill-btn speed-btn" data-speed="3600">3600x</button>
+      </div>
+    </section>
+
+    <!-- 4. Caseback Flip Toggle -->
+    <section>
+      <button id="flipBtn" class="w-full py-2.5 px-3 rounded-xl border border-[#e6c6a8]/40 bg-gradient-to-r from-[#2c221b] to-[#1e2430] hover:from-[#3d2f24] hover:to-[#293142] text-[#f0d6ba] text-xs font-medium tracking-wider uppercase flex items-center justify-center gap-2 transition-all">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+          <path d="M16 16h5v5"></path>
+        </svg>
+        <span id="flipBtnText">Calibre C030 Caseback</span>
+      </button>
+    </section>
+  </aside>
+
+  <script>
+    (() => {
+      // ============================================================
+      // Preset Cities & Default Calibration (Hamlin, NY)
+      // ============================================================
+      const CITIES = {
+        hamlin:    { name: 'Hamlin, NY',    lat:  43.2884, lon:  -77.9395, tzOffset: -5 },
+        nyc:       { name: 'New York, NY',  lat:  40.7128, lon:  -74.0060, tzOffset: -5 },
+        london:    { name: 'London, UK',    lat:  51.5074, lon:   -0.1278, tzOffset:  0 },
+        geneva:    { name: 'Geneva, CH',    lat:  46.2044, lon:    6.1432, tzOffset:  1 },
+        tokyo:     { name: 'Tokyo, JP',     lat:  35.6762, lon:  139.6503, tzOffset:  9 },
+        sydney:    { name: 'Sydney, AU',    lat: -33.8688, lon:  151.2093, tzOffset: 11 },
+        reykjavik: { name: 'Reykjavik, IS', lat:  64.1466, lon:  -21.9426, tzOffset:  0 },
+        singapore: { name: 'Singapore, SG', lat:   1.3521, lon:  103.8198, tzOffset:  8 },
+        perth:     { name: 'Perth, WA',     lat: -31.9505, lon:  115.8605, tzOffset:  8 },
+        anchorage: { name: 'Anchorage, AK', lat:  61.2181, lon: -149.9003, tzOffset: -9 },
+      };
+
+      const state = {
+        cityKey: 'hamlin',
+        lat: CITIES.hamlin.lat,
+        lon: CITIES.hamlin.lon,
+        tzOffset: CITIES.hamlin.tzOffset,
+        speed: 1,
+        isFlipped: false,
+        // Simulated time anchor
+        anchorRealMs: performance.now(),
+        anchorSimDate: new Date(),
+        manualDoyOffset: 0, // days added when scrubbing season
+        // Pre-generated aventurine starfield
+        stars: Array.from({ length: 165 }, (_, i) => ({
+          rNorm: 0.65 + Math.random() * 0.34,
+          angle: Math.random() * Math.PI * 2,
+          size: Math.random() < 0.16 ? 1.5 + Math.random() * 1.1 : 0.6 + Math.random() * 0.85,
+          phase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 0.7 + Math.random() * 1.8,
+          hue: i % 3 === 0 ? '255,246,220' : (i % 5 === 0 ? '195,222,255' : '255,255,255')
+        }))
+      };
+
+      // DOM elements
+      const watchCanvas = document.getElementById('watchCanvas');
+      const ctx = watchCanvas.getContext('2d');
+      const casebackCanvas = document.getElementById('casebackCanvas');
+      const bctx = casebackCanvas.getContext('2d');
+      const watchWrap = document.getElementById('watchWrap');
+      const settingsToggle = document.getElementById('settingsToggle');
+      const settingsDrawer = document.getElementById('settingsDrawer');
+      const cityPreset = document.getElementById('cityPreset');
+      const latInput = document.getElementById('latInput');
+      const lonInput = document.getElementById('lonInput');
+      const doySlider = document.getElementById('doySlider');
+      const flipBtn = document.getElementById('flipBtn');
+      const flipBtnText = document.getElementById('flipBtnText');
+      const liveTimeBadge = document.getElementById('liveTimeBadge');
+      const hemiBadge = document.getElementById('hemiBadge');
+      const readoutSunrise = document.getElementById('readoutSunrise');
+      const readoutSunset = document.getElementById('readoutSunset');
+      const readoutDayLen = document.getElementById('readoutDayLen');
+      const seasonDateLabel = document.getElementById('seasonDateLabel');
+      const speedStatus = document.getElementById('speedStatus');
+
+      let dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      let canvasSize = 600;
+
+      // ============================================================
+      // Utility: Day of Year & Astronomical Sunrise / Sunset
+      // ============================================================
+      function getDayOfYear(date) {
+        const start = new Date(date.getFullYear(), 0, 0);
+        const diff = (date - start) + ((start.getTimezoneOffset() - date.getTimezoneOffset()) * 60 * 1000);
+        return Math.floor(diff / 86400000);
+      }
+
+      function dateFromDOY(year, doy, hours, minutes, seconds) {
+        const d = new Date(year, 0, 1, hours, minutes, seconds, 0);
+        d.setDate(doy);
+        return d;
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function computeSolarTimes(date, latDeg, lonDeg, tzOffsetHours) {
+        const n = getDayOfYear(date);
+        const latRad = latDeg * Math.PI / 180;
+        // Equation of time & solar declination (NOAA approximation)
+        const gamma = (2 * Math.PI / 365) * (n - 1);
+        const decl = 0.006918
+          - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+          - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
+          - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+
+        const eqTime = 229.18 * (
+          0.000075
+          + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+          - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma)
+        );
+
+        // Standard zenith for sunrise/sunset = 90.833 deg
+        const zenith = 90.833 * Math.PI / 180;
+        const cosHA = (Math.cos(zenith) / (Math.cos(latRad) * Math.cos(decl))) - Math.tan(latRad) * Math.tan(decl);
+
+        // Solar noon in local clock hours
+        const solarNoonMin = 720 - 4 * lonDeg - eqTime + tzOffsetHours * 60;
+        let sunriseH, sunsetH, dayLengthH;
+
+        if (cosHA <= -1) {
+          // Polar day
+          sunriseH = 0;
+          sunsetH = 24;
+          dayLengthH = 24;
+        } else if (cosHA >= 1) {
+          // Polar night
+          sunriseH = 12;
+          sunsetH = 12;
+          dayLengthH = 0;
+        } else {
+          const haDeg = Math.acos(cosHA) * 180 / Math.PI;
+          const sunriseMin = solarNoonMin - haDeg * 4;
+          const sunsetMin = solarNoonMin + haDeg * 4;
+          sunriseH = ((sunriseMin / 60) % 24 + 24) % 24;
+          sunsetH = ((sunsetMin / 60) % 24 + 24) % 24;
+          dayLengthH = (haDeg * 8) / 60;
+        }
+
+        return { sunriseH, sunsetH, dayLengthH, solarNoonH: ((solarNoonMin / 60) % 24 + 24) % 24, declDeg: decl * 180 / Math.PI };
+      }
+
+      function formatHM(hoursFloat) {
+        const totalMin = Math.round(((hoursFloat % 24) + 24) % 24 * 60) % 1440;
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function formatDuration(hoursFloat) {
+        const totalMin = Math.round(clamp(hoursFloat, 0, 24) * 60);
+        return `${Math.floor(totalMin / 60)}h ${String(totalMin % 60).padStart(2, '0')}m`;
+      }
+
+      // Convert 24-hour local time (0..24) to canvas angle (radians)
+      // 12:00 (MIDDAY) = -PI/2 (12 o'clock)
+      // 18:00 (SIX PM) = 0     (3 o'clock)
+      // 00:00 (MIDNIGHT)= PI/2 (6 o'clock)
+      // 06:00 (SIX AM) = PI    (9 o'clock)
+      function hour24ToAngle(h) {
+        return ((h - 12) / 24) * Math.PI * 2 - Math.PI / 2;
+      }
+
+      function getCurrentSimDate() {
+        const elapsedRealMs = performance.now() - state.anchorRealMs;
+        if (state.speed === 1 && state.manualDoyOffset === 0) {
+          return new Date();
+        }
+        const simMs = state.anchorSimDate.getTime() + elapsedRealMs * state.speed + state.manualDoyOffset * 86400000;
+        return new Date(simMs);
+      }
+
+      function syncSeasonSlider(date) {
+        const doy = getDayOfYear(date);
+        doySlider.value = clamp(doy, 1, 365);
+        seasonDateLabel.textContent = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      // ============================================================
+      // Canvas Sizing (Responsive, Full-Viewport, Zero Scrollbars)
+      // ============================================================
+      function resize() {
+        dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        canvasSize = Math.floor(Math.min(vw, vh) * 0.94);
+
+        [watchCanvas, casebackCanvas].forEach(c => {
+          c.style.width = `${canvasSize}px`;
+          c.style.height = `${canvasSize}px`;
+          c.width = Math.floor(canvasSize * dpr);
+          c.height = Math.floor(canvasSize * dpr);
+        });
+      }
+
+      // ============================================================
+      // Front Dial Drawing: Krayon Anywhere
+      // ============================================================
+      function drawFrontDial(simDate, nowSec) {
+        const s = canvasSize;
+        const cx = s / 2;
+        const cy = s / 2;
+        const R = s * 0.455; // Outer bezel radius
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, s, s);
+
+        const solar = computeSolarTimes(simDate, state.lat, state.lon, state.tzOffset);
+        const h24 = simDate.getHours() + simDate.getMinutes() / 60 + simDate.getSeconds() / 3600 + simDate.getMilliseconds() / 3600000;
+
+        // Ambient shadow behind watch case
+        const dropGrad = ctx.createRadialGradient(cx, cy + R * 0.05, R * 0.85, cx, cy + R * 0.08, R * 1.12);
+        dropGrad.addColorStop(0, 'rgba(0,0,0,0.62)');
+        dropGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = dropGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy + R * 0.06, R * 1.12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 1. Polished 18k Rose Gold Case & Subtle Crown at 3 o'clock
+        drawCaseFlanksAndCrown(ctx, cx, cy, R);
+
+        // Outer polished rose-gold bezel ring
+        const bezelGrad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+        bezelGrad.addColorStop(0, '#f3d7ba');
+        bezelGrad.addColorStop(0.22, '#c8926a');
+        bezelGrad.addColorStop(0.48, '#f0cfb0');
+        bezelGrad.addColorStop(0.74, '#9a6844');
+        bezelGrad.addColorStop(1, '#e8c29e');
+        ctx.fillStyle = bezelGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner step chamfer on bezel
+        const innerBezelR = R * 0.945;
+        const innerBezelGrad = ctx.createLinearGradient(cx + R, cy - R, cx - R, cy + R);
+        innerBezelGrad.addColorStop(0, '#8d5d3b');
+        innerBezelGrad.addColorStop(0.5, '#e8c6a6');
+        innerBezelGrad.addColorStop(1, '#6f482d');
+        ctx.fillStyle = innerBezelGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, innerBezelR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Outer 24-Hour Fixed Chapter Ring (Warm Ivory / Silver)
+        const rChapterOuter = R * 0.922;
+        const rChapterInner = R * 0.785;
+        const chGrad = ctx.createRadialGradient(cx, cy, rChapterInner, cx, cy, rChapterOuter);
+        chGrad.addColorStop(0, '#e3ded4');
+        chGrad.addColorStop(0.55, '#f2ede3');
+        chGrad.addColorStop(1, '#d7d1c6');
+        ctx.fillStyle = chGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rChapterOuter, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Chapter ring hairline border
+        ctx.strokeStyle = 'rgba(40, 34, 28, 0.25)';
+        ctx.lineWidth = Math.max(1, s * 0.0018);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rChapterOuter, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Draw 24-hour ticks & labels ("MIDDAY", "SIX PM", "MIDNIGHT", "SIX AM", 1..23)
+        const rText = (rChapterOuter + rChapterInner) * 0.505;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let hr = 0; hr < 24; hr++) {
+          const ang = hour24ToAngle(hr);
+          // Half-hour minor tick
+          const angHalf = hour24ToAngle(hr + 0.5);
+          ctx.strokeStyle = 'rgba(28, 28, 30, 0.45)';
+          ctx.lineWidth = Math.max(0.8, s * 0.0015);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angHalf) * (rChapterInner + R * 0.006), cy + Math.sin(angHalf) * (rChapterInner + R * 0.006));
+          ctx.lineTo(cx + Math.cos(angHalf) * (rChapterInner + R * 0.022), cy + Math.sin(angHalf) * (rChapterInner + R * 0.022));
+          ctx.stroke();
+
+          // Hour major tick
+          ctx.strokeStyle = '#1b1d22';
+          ctx.lineWidth = Math.max(1.1, s * 0.0022);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * rChapterInner, cy + Math.sin(ang) * rChapterInner);
+          ctx.lineTo(cx + Math.cos(ang) * (rChapterInner + R * 0.032), cy + Math.sin(ang) * (rChapterInner + R * 0.032));
+          ctx.stroke();
+
+          // Numeral or cardinal word
+          const tx = cx + Math.cos(ang) * rText;
+          const ty = cy + Math.sin(ang) * rText;
+          ctx.save();
+          ctx.translate(tx, ty);
+
+          if (hr === 12 || hr === 18 || hr === 0 || hr === 6) {
+            const word = hr === 12 ? 'MIDDAY' : hr === 18 ? 'SIX PM' : hr === 0 ? 'MIDNIGHT' : 'SIX AM';
+            // Keep cardinal words gracefully tangential & legible
+            let rot = ang + Math.PI / 2;
+            if (hr === 0) rot = 0; // upright at bottom
+            ctx.rotate(rot);
+            ctx.fillStyle = '#1a1c21';
+            ctx.font = `600 ${Math.max(8, R * 0.044)}px "Cormorant Garamond", Georgia, serif`;
+            ctx.fillText(word, 0, 0);
+          } else {
+            // Standard 24-hour Arabic numeral
+            ctx.fillStyle = '#1d2026';
+            ctx.font = `600 ${Math.max(9, R * 0.056)}px "Cormorant Garamond", Georgia, serif`;
+            ctx.fillText(String(hr), 0, 0);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // 3. Signature Day / Night Overlapping Discs (Open Track)
+        const rTrackOuter = rChapterInner - R * 0.004;
+        const rTrackInner = R * 0.595;
+        const sunriseAng = hour24ToAngle(solar.sunriseH);
+        const sunsetAng = hour24ToAngle(solar.sunsetH);
+
+        // Clip to the open annular track
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rTrackOuter, 0, Math.PI * 2);
+        ctx.arc(cx, cy, rTrackInner, 0, Math.PI * 2, true);
+        ctx.clip();
+
+        // Lower Night Disc: Deep Navy Aventurine Glass
+        const nightGrad = ctx.createRadialGradient(cx, cy + R * 0.25, R * 0.1, cx, cy, rTrackOuter);
+        nightGrad.addColorStop(0, '#101d3b');
+        nightGrad.addColorStop(0.6, '#0a142a');
+        nightGrad.addColorStop(1, '#060c1a');
+        ctx.fillStyle = nightGrad;
+        ctx.fillRect(cx - rTrackOuter, cy - rTrackOuter, rTrackOuter * 2, rTrackOuter * 2);
+
+        // Shimmering Aventurine Stars
+        for (const st of state.stars) {
+          const sr = rTrackInner + (rTrackOuter - rTrackInner) * ((st.rNorm - 0.65) / 0.34);
+          const sx = cx + Math.cos(st.angle) * sr;
+          const sy = cy + Math.sin(st.angle) * sr;
+          const twinkle = 0.45 + 0.55 * Math.sin(nowSec * st.twinkleSpeed + st.phase);
+          ctx.fillStyle = `rgba(${st.hue}, ${twinkle.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, st.size * (R / 280), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Upper Day Disc: Warm Frosted Champagne / Sand-Gold Texture
+        // Sweeps clockwise from Sunrise (left horizon) over Midday to Sunset (right horizon)
+        if (solar.dayLengthH > 0.01) {
+          const dayGrad = ctx.createLinearGradient(cx - rTrackOuter, cy - rTrackOuter * 0.2, cx + rTrackOuter, cy - rTrackOuter * 0.2);
+          dayGrad.addColorStop(0, '#d8bc93');
+          dayGrad.addColorStop(0.25, '#f2dfb8');
+          dayGrad.addColorStop(0.5, '#f9ebd0');
+          dayGrad.addColorStop(0.75, '#eed7ad');
+          dayGrad.addColorStop(1, '#cfa97a');
+
+          ctx.fillStyle = dayGrad;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          if (solar.dayLengthH >= 23.99) {
+            ctx.arc(cx, cy, rTrackOuter + 2, 0, Math.PI * 2);
+          } else {
+            ctx.arc(cx, cy, rTrackOuter + 2, sunriseAng, sunsetAng, false);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          // Subtle concentric micro-turning shimmer on champagne disc
+          ctx.strokeStyle = 'rgba(130, 96, 52, 0.14)';
+          ctx.lineWidth = 0.7;
+          for (let r = rTrackInner + 4; r < rTrackOuter; r += R * 0.022) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, sunriseAng, sunsetAng, false);
+            ctx.stroke();
+          }
+
+          // Crisp rose-gold horizon seam lines at Sunrise & Sunset
+          ctx.strokeStyle = '#c89262';
+          ctx.lineWidth = Math.max(1.4, s * 0.0028);
+          [sunriseAng, sunsetAng].forEach(ang => {
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * rTrackInner, cy + Math.sin(ang) * rTrackInner);
+            ctx.lineTo(cx + Math.cos(ang) * rTrackOuter, cy + Math.sin(ang) * rTrackOuter);
+            ctx.stroke();
+          });
+        }
+
+        // Recessed depth shadow around the track edges
+        ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+        ctx.lineWidth = R * 0.02;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rTrackOuter + R * 0.006, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rTrackInner - R * 0.006, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // Thin rose-gold divider ring framing the track
+        ctx.strokeStyle = '#d3a27a';
+        ctx.lineWidth = Math.max(1, s * 0.002);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rTrackInner, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 4. Floating Rose-Gold Sun Indicator (1 rev / 24h)
+        const sunAng = hour24ToAngle(h24);
+        const rSunTrack = (rTrackOuter + rTrackInner) * 0.5;
+        drawSunIndicator(ctx, cx + Math.cos(sunAng) * rSunTrack, cy + Math.sin(sunAng) * rSunTrack, R * 0.068);
+
+        // 5. Inner Central Dial: Silver-Opaline with Radial/Grid Guilloché
+        const rDial = rTrackInner - R * 0.005;
+        const dialGrad = ctx.createRadialGradient(cx, cy - rDial * 0.18, rDial * 0.05, cx, cy, rDial);
+        dialGrad.addColorStop(0, '#f7f5f1');
+        dialGrad.addColorStop(0.65, '#eae6df');
+        dialGrad.addColorStop(1, '#d7d2c9');
+        ctx.fillStyle = dialGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rDial, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle guilloché engraving pattern
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rDial, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(130, 124, 114, 0.09)';
+        ctx.lineWidth = 0.7;
+        for (let r = rDial * 0.08; r < rDial; r += rDial * 0.065) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let i = 0; i < 60; i++) {
+          const a = (i / 60) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * rDial * 0.1, cy + Math.sin(a) * rDial * 0.1);
+          ctx.lineTo(cx + Math.cos(a) * rDial, cy + Math.sin(a) * rDial);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 12 Applied Faceted Rose-Gold Triangular Hour Indices pointing inward
+        for (let i = 0; i < 12; i++) {
+          // Leave clean breathing room at 6 o'clock for the calendar sub-dial
+          if (i === 6) continue;
+          const ang = (i / 12) * Math.PI * 2 - Math.PI / 2;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+          const outer = rDial * 0.965;
+          const inner = i % 3 === 0 ? rDial * 0.815 : rDial * 0.845;
+          const halfW = i % 3 === 0 ? rDial * 0.036 : rDial * 0.026;
+
+          // Left bright facet
+          ctx.fillStyle = '#f0cfa9';
+          ctx.beginPath();
+          ctx.moveTo(inner, 0);
+          ctx.lineTo(outer, -halfW);
+          ctx.lineTo(outer, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          // Right shaded facet
+          ctx.fillStyle = '#a8744d';
+          ctx.beginPath();
+          ctx.moveTo(inner, 0);
+          ctx.lineTo(outer, 0);
+          ctx.lineTo(outer, halfW);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // "KRAYON" Wordmark
+        ctx.fillStyle = '#23201d';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `600 ${Math.max(11, rDial * 0.11)}px "Cormorant Garamond", Georgia, serif`;
+        ctx.letterSpacing = '0.24em';
+        ctx.fillText('KRAYON', cx, cy - rDial * 0.42);
+        ctx.font = `500 ${Math.max(7, rDial * 0.044)}px "Inter", sans-serif`;
+        ctx.fillStyle = '#756858';
+        ctx.fillText('SWISS MADE', cx, cy - rDial * 0.31);
+
+        // 6. 6 O'Clock Calendar Sub-Dial (Date 1–31 & Month MAR/JUN/SEP/DEC)
+        drawCalendarSubDial(ctx, cx, cy + rDial * 0.50, rDial * 0.37, simDate);
+
+        // 7. Faceted Rose-Gold Dauphine/Spear Hour & Minute Hands (12-hour civil time)
+        const sec = simDate.getSeconds() + simDate.getMilliseconds() / 1000;
+        const min = simDate.getMinutes() + sec / 60;
+        const hr12 = (simDate.getHours() % 12) + min / 60;
+
+        const hourAng = (hr12 / 12) * Math.PI * 2 - Math.PI / 2;
+        const minAng = (min / 60) * Math.PI * 2 - Math.PI / 2;
+
+        drawDauphineHand(ctx, cx, cy, hourAng, rDial * 0.54, rDial * 0.056, rDial * 0.11);
+        drawDauphineHand(ctx, cx, cy, minAng, rDial * 0.80, rDial * 0.042, rDial * 0.13);
+
+        // Center Rose-Gold Pinion Cap
+        const capGrad = ctx.createRadialGradient(cx - rDial * 0.015, cy - rDial * 0.015, 1, cx, cy, rDial * 0.052);
+        capGrad.addColorStop(0, '#fae4c8');
+        capGrad.addColorStop(0.55, '#c99268');
+        capGrad.addColorStop(1, '#7a5032');
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rDial * 0.048, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 8. Delicate Sapphire Crystal Reflection Sheen
+        const glassGrad = ctx.createLinearGradient(cx - R * 0.7, cy - R * 0.9, cx + R * 0.5, cy + R * 0.8);
+        glassGrad.addColorStop(0, 'rgba(255,255,255,0.16)');
+        glassGrad.addColorStop(0.28, 'rgba(255,255,255,0.03)');
+        glassGrad.addColorStop(0.55, 'rgba(255,255,255,0)');
+        glassGrad.addColorStop(0.85, 'rgba(255,255,255,0.05)');
+        glassGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = glassGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, innerBezelR * 0.98, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Update live badge in settings drawer
+        liveTimeBadge.textContent = formatHM(h24);
+      }
+
+      function drawCaseFlanksAndCrown(c, cx, cy, R) {
+        // Subtle 3 o'clock fluted crown
+        const cw = R * 0.085;
+        const ch = R * 0.165;
+        const crownGrad = c.createLinearGradient(cx + R, cy - ch / 2, cx + R, cy + ch / 2);
+        crownGrad.addColorStop(0, '#9c6b46');
+        crownGrad.addColorStop(0.28, '#f0d0b0');
+        crownGrad.addColorStop(0.55, '#c89268');
+        crownGrad.addColorStop(0.85, '#8a5b38');
+        crownGrad.addColorStop(1, '#e6be98');
+        c.fillStyle = crownGrad;
+        c.beginPath();
+        c.roundRect(cx + R * 0.96, cy - ch / 2, cw, ch, [2, 6, 6, 2]);
+        c.fill();
+        c.strokeStyle = 'rgba(70,40,20,0.45)';
+        c.lineWidth = 1;
+        for (let i = -3; i <= 3; i++) {
+          const y = cy + (i / 3.8) * (ch * 0.45);
+          c.beginPath();
+          c.moveTo(cx + R * 0.97, y);
+          c.lineTo(cx + R * 0.96 + cw * 0.85, y);
+          c.stroke();
+        }
+      }
+
+      function drawSunIndicator(c, x, y, radius) {
+        c.save();
+        c.translate(x, y);
+
+        // Soft drop shadow for floating depth
+        c.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        c.shadowBlur = 7;
+        c.shadowOffsetY = 2;
+
+        // 12 sculpted triangular rays
+        const rays = 12;
+        for (let i = 0; i < rays; i++) {
+          const a = (i / rays) * Math.PI * 2;
+          c.save();
+          c.rotate(a);
+          c.fillStyle = i % 2 === 0 ? '#f1cfb0' : '#c99166';
+          c.beginPath();
+          c.moveTo(0, -radius * 1.15);
+          c.lineTo(-radius * 0.16, -radius * 0.56);
+          c.lineTo(radius * 0.16, -radius * 0.56);
+          c.closePath();
+          c.fill();
+          c.restore();
+        }
+
+        // Central domed sun disc
+        const sunGrad = c.createRadialGradient(-radius * 0.18, -radius * 0.18, radius * 0.05, 0, 0, radius * 0.6);
+        sunGrad.addColorStop(0, '#fff0d8');
+        sunGrad.addColorStop(0.55, '#dfa878');
+        sunGrad.addColorStop(1, '#9c663e');
+        c.fillStyle = sunGrad;
+        c.beginPath();
+        c.arc(0, 0, radius * 0.56, 0, Math.PI * 2);
+        c.fill();
+
+        c.restore();
+      }
+
+      function drawCalendarSubDial(c, sx, sy, sr, simDate) {
+        c.save();
+        // Slightly recessed silver sub-dial
+        const subGrad = c.createRadialGradient(sx, sy - sr * 0.2, sr * 0.05, sx, sy, sr);
+        subGrad.addColorStop(0, '#f3f1ec');
+        subGrad.addColorStop(1, '#dfd9cf');
+        c.fillStyle = subGrad;
+        c.beginPath();
+        c.arc(sx, sy, sr, 0, Math.PI * 2);
+        c.fill();
+
+        c.strokeStyle = 'rgba(138, 102, 70, 0.5)';
+        c.lineWidth = 1.1;
+        c.stroke();
+
+        // Outer ring: dates 1..31
+        const rDate = sr * 0.80;
+        const rDot = sr * 0.92;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        for (let d = 1; d <= 31; d++) {
+          const ang = ((d - 1) / 31) * Math.PI * 2 - Math.PI / 2;
+          const dx = sx + Math.cos(ang) * rDot;
+          const dy = sy + Math.sin(ang) * rDot;
+          c.fillStyle = d % 2 === 1 ? '#3a342e' : '#8d8579';
+          c.beginPath();
+          c.arc(dx, dy, d % 2 === 1 ? Math.max(1.1, sr * 0.025) : Math.max(0.8, sr * 0.017), 0, Math.PI * 2);
+          c.fill();
+
+          // Display crisp odd numerals (matching Krayon legibility)
+          if (d === 1 || d % 4 === 1 || d === 31) {
+            const nx = sx + Math.cos(ang) * rDate;
+            const ny = sy + Math.sin(ang) * rDate;
+            c.fillStyle = '#25221e';
+            c.font = `600 ${Math.max(6.5, sr * 0.145)}px "Inter", sans-serif`;
+            c.fillText(String(d), nx, ny);
+          }
+        }
+
+        // Inner ring: months (MAR, JUN, SEP, DEC labeled)
+        const rMonthRing = sr * 0.54;
+        c.strokeStyle = 'rgba(40, 35, 30, 0.18)';
+        c.lineWidth = 0.8;
+        c.beginPath();
+        c.arc(sx, sy, rMonthRing + sr * 0.11, 0, Math.PI * 2);
+        c.stroke();
+
+        const monthLabels = { 2: 'MAR', 5: 'JUN', 8: 'SEP', 11: 'DEC' };
+        for (let m = 0; m < 12; m++) {
+          const ang = (m / 12) * Math.PI * 2 - Math.PI / 2;
+          if (monthLabels[m]) {
+            c.fillStyle = '#6c5138';
+            c.font = `600 ${Math.max(6, sr * 0.125)}px "Inter", sans-serif`;
+            c.fillText(monthLabels[m], sx + Math.cos(ang) * (rMonthRing - sr * 0.05), sy + Math.sin(ang) * (rMonthRing - sr * 0.05));
+          } else {
+            c.fillStyle = 'rgba(60, 52, 44, 0.45)';
+            c.beginPath();
+            c.arc(sx + Math.cos(ang) * (rMonthRing - sr * 0.03), sy + Math.sin(ang) * (rMonthRing - sr * 0.03), Math.max(0.9, sr * 0.018), 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+
+        // Date pointer hand (rose gold)
+        const dayVal = simDate.getDate();
+        const dateAng = ((dayVal - 1) / 31) * Math.PI * 2 - Math.PI / 2;
+        c.save();
+        c.translate(sx, sy);
+        c.rotate(dateAng);
+        c.fillStyle = '#c98e62';
+        c.beginPath();
+        c.moveTo(sr * 0.88, 0);
+        c.lineTo(-sr * 0.14, -sr * 0.04);
+        c.lineTo(-sr * 0.14, sr * 0.04);
+        c.closePath();
+        c.fill();
+        c.restore();
+
+        // Month pointer hand (short blued-steel accent)
+        const mVal = simDate.getMonth() + (dayVal - 1) / 31;
+        const mAng = (mVal / 12) * Math.PI * 2 - Math.PI / 2;
+        c.save();
+        c.translate(sx, sy);
+        c.rotate(mAng);
+        c.fillStyle = '#244778';
+        c.beginPath();
+        c.moveTo(sr * 0.48, 0);
+        c.lineTo(-sr * 0.10, -sr * 0.035);
+        c.lineTo(-sr * 0.10, sr * 0.035);
+        c.closePath();
+        c.fill();
+        c.restore();
+
+        // Sub-dial cap
+        c.fillStyle = '#d39d72';
+        c.beginPath();
+        c.arc(sx, sy, sr * 0.075, 0, Math.PI * 2);
+        c.fill();
+
+        c.restore();
+      }
+
+      function drawDauphineHand(c, cx, cy, angle, length, width, tail) {
+        c.save();
+        c.translate(cx, cy);
+        c.rotate(angle);
+
+        // Soft floating shadow
+        c.shadowColor = 'rgba(0, 0, 0, 0.28)';
+        c.shadowBlur = 8;
+        c.shadowOffsetY = 3;
+
+        // Bright upper facet
+        c.fillStyle = '#f2d3b4';
+        c.beginPath();
+        c.moveTo(length, 0);
+        c.lineTo(-tail, 0);
+        c.lineTo(0, -width);
+        c.closePath();
+        c.fill();
+
+        // Shaded lower facet
+        c.fillStyle = '#9f6b43';
+        c.beginPath();
+        c.moveTo(length, 0);
+        c.lineTo(-tail, 0);
+        c.lineTo(0, width);
+        c.closePath();
+        c.fill();
+
+        c.restore();
+      }
+
+      // ============================================================
+      // Reverse Caseback Drawing: Calibre C030 Movement
+      // ============================================================
+      function drawCaseback(nowSec) {
+        const s = canvasSize;
+        const cx = s / 2;
+        const cy = s / 2;
+        const R = s * 0.455;
+
+        bctx.save();
+        bctx.scale(dpr, dpr);
+        bctx.clearRect(0, 0, s, s);
+
+        // Outer rose-gold caseback bezel
+        const bezelGrad = bctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+        bezelGrad.addColorStop(0, '#f0d2b4');
+        bezelGrad.addColorStop(0.5, '#b67f58');
+        bezelGrad.addColorStop(1, '#e8c19a');
+        bctx.fillStyle = bezelGrad;
+        bctx.beginPath();
+        bctx.arc(cx, cy, R, 0, Math.PI * 2);
+        bctx.fill();
+
+        // Sapphire exhibition window
+        const rWin = R * 0.86;
+        bctx.save();
+        bctx.beginPath();
+        bctx.arc(cx, cy, rWin, 0, Math.PI * 2);
+        bctx.clip();
+
+        // Rhodium-plated mainplate with Côtes de Genève stripes
+        bctx.fillStyle = '#c9cdd4';
+        bctx.fillRect(cx - rWin, cy - rWin, rWin * 2, rWin * 2);
+
+        for (let x = cx - rWin; x < cx + rWin; x += rWin * 0.14) {
+          const g = bctx.createLinearGradient(x, 0, x + rWin * 0.14, 0);
+          g.addColorStop(0, 'rgba(255,255,255,0.42)');
+          g.addColorStop(0.5, 'rgba(130,138,150,0.22)');
+          g.addColorStop(1, 'rgba(255,255,255,0.38)');
+          bctx.fillStyle = g;
+          bctx.fillRect(x, cy - rWin, rWin * 0.14, rWin * 2);
+        }
+
+        // Curved rose-gold micro-rotor & gears
+        const rotorAng = nowSec * 0.18;
+        bctx.save();
+        bctx.translate(cx, cy - rWin * 0.25);
+        bctx.rotate(rotorAng);
+        bctx.fillStyle = 'rgba(205, 148, 98, 0.9)';
+        bctx.beginPath();
+        bctx.arc(0, 0, rWin * 0.36, 0, Math.PI, false);
+        bctx.closePath();
+        bctx.fill();
+        bctx.strokeStyle = '#7e5230';
+        bctx.lineWidth = 1.2;
+        bctx.stroke();
+        bctx.restore();
+
+        // Animated Balance Wheel at bottom-left
+        const bx = cx - rWin * 0.38;
+        const by = cy + rWin * 0.34;
+        const bR = rWin * 0.24;
+        const osc = Math.sin(nowSec * Math.PI * 6) * 0.95; // 3Hz oscillation
+        bctx.save();
+        bctx.translate(bx, by);
+        bctx.rotate(osc);
+        bctx.strokeStyle = '#d3a26a';
+        bctx.lineWidth = bR * 0.14;
+        bctx.beginPath();
+        bctx.arc(0, 0, bR, 0, Math.PI * 2);
+        bctx.stroke();
+        bctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2;
+          bctx.beginPath();
+          bctx.moveTo(0, 0);
+          bctx.lineTo(Math.cos(a) * bR, Math.sin(a) * bR);
+          bctx.stroke();
+        }
+        bctx.restore();
+
+        // Interactive Brass Latitude/Longitude Calibration Cam (Bottom-Right)
+        const camX = cx + rWin * 0.34;
+        const camY = cy + rWin * 0.26;
+        const camR = rWin * 0.29;
+        // Cam angle visibly responds to user's Latitude & Longitude settings!
+        const camAngle = ((state.lat / 66) * 1.15) + ((state.lon / 180) * 0.65);
+
+        bctx.save();
+        bctx.translate(camX, camY);
+        bctx.rotate(camAngle);
+        const camGrad = bctx.createRadialGradient(0, 0, 2, 0, 0, camR);
+        camGrad.addColorStop(0, '#f3d499');
+        camGrad.addColorStop(0.7, '#c79752');
+        camGrad.addColorStop(1, '#845d2a');
+        bctx.fillStyle = camGrad;
+        bctx.beginPath();
+        bctx.arc(0, 0, camR, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.strokeStyle = '#5a3d1c';
+        bctx.lineWidth = 1.5;
+        bctx.stroke();
+
+        // Calibration screw slot
+        bctx.fillStyle = '#334c78';
+        bctx.beginPath();
+        bctx.arc(0, 0, camR * 0.28, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.strokeStyle = '#d9e3f2';
+        bctx.lineWidth = 2.4;
+        bctx.beginPath();
+        bctx.moveTo(-camR * 0.2, 0);
+        bctx.lineTo(camR * 0.2, 0);
+        bctx.stroke();
+        bctx.restore();
+
+        // Ruby jewels scattered authentically on bridges
+        const rubies = [
+          [cx, cy],
+          [cx - rWin * 0.38, cy + rWin * 0.34],
+          [cx + rWin * 0.02, cy - rWin * 0.42],
+          [cx - rWin * 0.50, cy - rWin * 0.22],
+          [cx + rWin * 0.48, cy - rWin * 0.25],
+          [cx - rWin * 0.12, cy + rWin * 0.52]
+        ];
+        rubies.forEach(([rx, ry]) => {
+          const rg = bctx.createRadialGradient(rx - 1.5, ry - 1.5, 0.5, rx, ry, rWin * 0.048);
+          rg.addColorStop(0, '#ff89b5');
+          rg.addColorStop(0.55, '#b81d52');
+          rg.addColorStop(1, '#580823');
+          bctx.fillStyle = rg;
+          bctx.beginPath();
+          bctx.arc(rx, ry, rWin * 0.046, 0, Math.PI * 2);
+          bctx.fill();
+        });
+
+        // Engraved Movement Signatures
+        bctx.fillStyle = '#2d323b';
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.font = `700 ${Math.max(9, rWin * 0.056)}px "Cormorant Garamond", Georgia, serif`;
+        bctx.fillText('KRAYON SARL • CAL. C030', cx, cy - rWin * 0.68);
+        bctx.font = `600 ${Math.max(7, rWin * 0.042)}px "Inter", sans-serif`;
+        bctx.fillText('55 JEWELS • SWISS MADE', cx, cy + rWin * 0.72);
+        bctx.fillStyle = '#5c4220';
+        bctx.font = `600 ${Math.max(7, rWin * 0.036)}px "JetBrains Mono", monospace`;
+        bctx.fillText(`${state.lat.toFixed(1)}° / ${state.lon.toFixed(1)}°`, camX, camY + camR + rWin * 0.09);
+
+        bctx.restore();
+        bctx.restore();
+      }
+
+      // ============================================================
+      // Readout & Settings Sync
+      // ============================================================
+      function updateReadouts(simDate) {
+        const solar = computeSolarTimes(simDate, state.lat, state.lon, state.tzOffset);
+        readoutSunrise.textContent = formatHM(solar.sunriseH);
+        readoutSunset.textContent = formatHM(solar.sunsetH);
+        readoutDayLen.textContent = formatDuration(solar.dayLengthH);
+        hemiBadge.textContent = `${Math.abs(state.lat).toFixed(2)}°${state.lat >= 0 ? 'N' : 'S'}`;
+        seasonDateLabel.textContent = simDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      // Toggle settings drawer
+      settingsToggle.addEventListener('click', () => {
+        const isOpen = settingsDrawer.classList.toggle('open');
+        settingsToggle.classList.toggle('open', isOpen);
+        settingsToggle.setAttribute('aria-expanded', String(isOpen));
+        settingsDrawer.setAttribute('aria-hidden', String(!isOpen));
+      });
+
+      // Click outside closes drawer
+      document.addEventListener('click', (e) => {
+        if (!settingsDrawer.contains(e.target) && !settingsToggle.contains(e.target)) {
+          settingsDrawer.classList.remove('open');
+          settingsToggle.classList.remove('open');
+        }
+      });
+
+      // Preset City Change
+      cityPreset.addEventListener('change', (e) => {
+        const city = CITIES[e.target.value];
+        if (!city) return;
+        state.cityKey = e.target.value;
+        state.lat = city.lat;
+        state.lon = city.lon;
+        state.tzOffset = city.tzOffset;
+        latInput.value = city.lat.toFixed(4);
+        lonInput.value = city.lon.toFixed(4);
+        updateReadouts(getCurrentSimDate());
+      });
+
+      // Custom Lat / Lon
+      function applyCustomCoords() {
+        const lat = parseFloat(latInput.value);
+        const lon = parseFloat(lonInput.value);
+        if (!isNaN(lat)) state.lat = clamp(lat, -66, 66);
+        if (!isNaN(lon)) state.lon = clamp(lon, -180, 180);
+        updateReadouts(getCurrentSimDate());
+      }
+      latInput.addEventListener('input', applyCustomCoords);
+      lonInput.addEventListener('input', applyCustomCoords);
+
+      // Season Scrubber
+      doySlider.addEventListener('input', (e) => {
+        const targetDoy = parseInt(e.target.value, 10);
+        const now = new Date();
+        const currentDoy = getDayOfYear(now);
+        state.manualDoyOffset = targetDoy - currentDoy;
+        updateReadouts(getCurrentSimDate());
+      });
+
+      document.querySelectorAll('.season-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetDoy = parseInt(btn.dataset.doy, 10);
+          doySlider.value = targetDoy;
+          const now = new Date();
+          state.manualDoyOffset = targetDoy - getDayOfYear(now);
+          updateReadouts(getCurrentSimDate());
+        });
+      });
+
+      // Speed Controls (1x Live snaps immediately back to real system time!)
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const sp = parseInt(btn.dataset.speed, 10);
+          state.speed = sp;
+          if (sp === 1) {
+            state.manualDoyOffset = 0;
+            state.anchorRealMs = performance.now();
+            state.anchorSimDate = new Date();
+            syncSeasonSlider(state.anchorSimDate);
+            speedStatus.textContent = 'LIVE';
+          } else {
+            state.anchorSimDate = getCurrentSimDate();
+            state.anchorRealMs = performance.now();
+            speedStatus.textContent = `${sp}x`;
+          }
+          updateReadouts(getCurrentSimDate());
+        });
+      });
+
+      // Flip Caseback Toggle
+      function toggleFlip() {
+        state.isFlipped = !state.isFlipped;
+        watchWrap.classList.toggle('flipped', state.isFlipped);
+        flipBtnText.textContent = state.isFlipped ? 'Return to Front Dial' : 'Calibre C030 Caseback';
+      }
+      flipBtn.addEventListener('click', toggleFlip);
+      watchCanvas.addEventListener('click', toggleFlip);
+      casebackCanvas.addEventListener('click', toggleFlip);
+
+      // ============================================================
+      // Main Animation Loop
+      // ============================================================
+      let lastReadoutTs = 0;
+      function animate(ts) {
+        const nowSec = ts * 0.001;
+        const simDate = getCurrentSimDate();
+
+        drawFrontDial(simDate, nowSec);
+        if (state.isFlipped) {
+          drawCaseback(nowSec);
+        }
+
+        if (ts - lastReadoutTs > 450) {
+          updateReadouts(simDate);
+          lastReadoutTs = ts;
+        }
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('load', () => {
+        resize();
+        const initDate = new Date();
+        syncSeasonSlider(initDate);
+        updateReadouts(initDate);
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>

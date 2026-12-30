@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIGA Design • Blue Planet II</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #0a1426 0%, #050a14 48%, #010308 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #e2e8f0;
+      user-select: none;
+    }
+
+    /* Frosted glass shared surface */
+    .glass-ui {
+      background: rgba(10, 18, 34, 0.52);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .logo-filter {
+      filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+    }
+
+    /* Smooth dropdown panel transition */
+    #settingsPanel {
+      transform-origin: top right;
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s ease;
+    }
+    #settingsPanel.closed {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.96);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #settingsPanel.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* Subtle starfield backdrop */
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.45;
+      background-image:
+        radial-gradient(1px 1px at 14% 22%, rgba(255,255,255,0.65), transparent),
+        radial-gradient(1px 1px at 29% 78%, rgba(186,230,253,0.55), transparent),
+        radial-gradient(1.5px 1.5px at 72% 18%, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1px 1px at 84% 64%, rgba(186,230,253,0.5), transparent),
+        radial-gradient(1px 1px at 46% 12%, rgba(255,255,255,0.45), transparent),
+        radial-gradient(1.2px 1.2px at 91% 31%, rgba(255,255,255,0.4), transparent),
+        radial-gradient(1px 1px at 8% 68%, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1px 1px at 62% 88%, rgba(186,230,253,0.4), transparent);
+    }
+
+    #watchCanvas {
+      display: block;
+      width: min(92vw, 92vh);
+      height: min(92vw, 92vh);
+      max-width: 100%;
+      max-height: 100%;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center relative">
+  <!-- Subtle deep-space background stars -->
+  <div class="starfield" aria-hidden="true"></div>
+
+  <!-- Top-Left Official CIGA Design Logo Pill Badge -->
+  <a
+    href="https://cigadesign.com/products/ciga-design-mechanical-watch-series-u-blue-planet-%E2%85%B1"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="CIGA Design Mechanical Watch Series U – Blue Planet II"
+    class="glass-ui fixed top-4 left-4 sm:top-5 sm:left-5 z-40 rounded-full px-4 py-2 sm:px-5 sm:py-2.5 flex items-center gap-2.5 hover:bg-white/10 transition-colors duration-200"
+  >
+    <img
+      src="https://cigadesign.com/cdn/shop/files/CIGA_design_5.png?v=1796007280&width=300"
+      alt="CIGA Design"
+      class="h-5 sm:h-6 w-auto object-contain logo-filter"
+      onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';"
+    />
+    <span class="hidden text-xs sm:text-sm font-semibold tracking-[0.22em] text-white uppercase whitespace-nowrap">
+      CIGA DESIGN
+    </span>
+  </a>
+
+  <!-- Top-Right Translucent Settings Toggle & Collapsible Drawer -->
+  <div id="settingsContainer" class="fixed top-4 right-4 sm:top-5 sm:right-5 z-50 flex flex-col items-end">
+    <button
+      id="settingsToggle"
+      type="button"
+      aria-label="Toggle watch settings"
+      aria-expanded="false"
+      class="glass-ui rounded-full w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/10 transition-all duration-200 cursor-pointer"
+    >
+      <svg id="gearIcon" class="w-5 h-5 sm:w-6 sm:h-6 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    </button>
+
+    <div
+      id="settingsPanel"
+      class="glass-ui closed mt-3 w-72 sm:w-80 rounded-2xl p-4 sm:p-5 flex flex-col gap-4"
+    >
+      <!-- Live Readout -->
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <div class="text-[11px] uppercase tracking-[0.18em] text-slate-400 font-medium">Blue Planet II</div>
+          <div class="text-xs text-slate-300/80">Asynchronous-Follow Caliber</div>
+        </div>
+        <div id="digitalReadout" class="font-mono text-sm font-semibold text-sky-300 tracking-wider">
+          00:00:00
+        </div>
+      </div>
+
+      <!-- Movement Speed -->
+      <div>
+        <div class="text-[11px] uppercase tracking-[0.16em] text-slate-400 font-medium mb-2">
+          Movement Speed
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-speed="1" class="speed-btn rounded-xl py-2 px-1 text-xs font-medium transition-all cursor-pointer border border-white/10">1x Live</button>
+          <button type="button" data-speed="60" class="speed-btn rounded-xl py-2 px-1 text-xs font-medium transition-all cursor-pointer border border-white/10">60x</button>
+          <button type="button" data-speed="600" class="speed-btn rounded-xl py-2 px-1 text-xs font-medium transition-all cursor-pointer border border-white/10">600x</button>
+          <button type="button" data-speed="3600" class="speed-btn rounded-xl py-2 px-1 text-xs font-medium transition-all cursor-pointer border border-white/10">3600x</button>
+        </div>
+      </div>
+
+      <!-- Colorway / Finish -->
+      <div>
+        <div class="text-[11px] uppercase tracking-[0.16em] text-slate-400 font-medium mb-2">
+          Colorway &amp; Finish
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-theme="atlantic" class="theme-btn rounded-xl p-2.5 text-left text-xs font-medium transition-all cursor-pointer border border-white/10 flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20" style="background: linear-gradient(135deg, #1d4ed8, #0f172a);"></span>
+            <span class="truncate">Atlantic Blue</span>
+          </button>
+          <button type="button" data-theme="pacific" class="theme-btn rounded-xl p-2.5 text-left text-xs font-medium transition-all cursor-pointer border border-white/10 flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20" style="background: linear-gradient(135deg, #0d9488, #082f49);"></span>
+            <span class="truncate">Pacific Teal</span>
+          </button>
+          <button type="button" data-theme="arctic" class="theme-btn rounded-xl p-2.5 text-left text-xs font-medium transition-all cursor-pointer border border-white/10 flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20" style="background: linear-gradient(135deg, #cbd5e1, #334155);"></span>
+            <span class="truncate">Arctic Silver</span>
+          </button>
+          <button type="button" data-theme="gilded" class="theme-btn rounded-xl p-2.5 text-left text-xs font-medium transition-all cursor-pointer border border-white/10 flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20" style="background: linear-gradient(135deg, #f59e0b, #1e293b);"></span>
+            <span class="truncate">Gilded Gold</span>
+          </button>
+          <button type="button" data-preset="lume" class="theme-btn col-span-2 rounded-xl p-2.5 text-left text-xs font-medium transition-all cursor-pointer border border-white/10 flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-teal-200/40" style="background: linear-gradient(135deg, #38f6d6, #041320); box-shadow: 0 0 8px rgba(56, 246, 214, 0.55);"></span>
+            <span class="truncate">Night Lume Mode (Super-LumiNova&reg;)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Centered Full-Viewport Watch Canvas (No Lugs, No Strap, No Crown) -->
+  <canvas id="watchCanvas" aria-label="CIGA Design Blue Planet II Watch Face"></canvas>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const canvas = document.getElementById('watchCanvas');
+      const ctx = canvas.getContext('2d');
+      const digitalReadout = document.getElementById('digitalReadout');
+      const settingsContainer = document.getElementById('settingsContainer');
+      const settingsToggle = document.getElementById('settingsToggle');
+      const settingsPanel = document.getElementById('settingsPanel');
+      const gearIcon = document.getElementById('gearIcon');
+      const speedButtons = Array.from(document.querySelectorAll('.speed-btn'));
+      const themeButtons = Array.from(document.querySelectorAll('.theme-btn'));
+
+      // Colorway / Finish Definitions
+      const THEMES = {
+        atlantic: {
+          name: 'Atlantic Blue',
+          caseLight: '#d4dce6',
+          caseMid: '#8a98ab',
+          caseDark: '#2c3646',
+          bezelInner: '#0c1a30',
+          minuteRingBg: '#0b1830',
+          minuteRingBorder: 'rgba(148, 197, 255, 0.25)',
+          minuteText: '#e2e8f0',
+          minuteTick: '#94a3b8',
+          hourRingBg: '#071225',
+          hourRingEdge: 'rgba(96, 165, 250, 0.35)',
+          hourText: '#f8fafc',
+          oceanShallow: '#155e9e',
+          oceanMid: '#0c3b6e',
+          oceanDeep: '#04172f',
+          landBase: '#b89f6b',
+          landHighlight: '#e2cfa0',
+          landShadow: '#5e4e2d',
+          coastline: 'rgba(219, 234, 254, 0.5)',
+          atmosphere: 'rgba(56, 189, 248, 0.55)',
+          pointer: '#38bdf8',
+          pointerCore: '#f8fafc',
+          lumeColor: '#38f6d6',
+          lumeGlow: 'rgba(56, 246, 214, 0.78)'
+        },
+        pacific: {
+          name: 'Pacific Teal',
+          caseLight: '#cbd5e1',
+          caseMid: '#7c8b99',
+          caseDark: '#23303d',
+          bezelInner: '#07222b',
+          minuteRingBg: '#06202a',
+          minuteRingBorder: 'rgba(94, 234, 212, 0.28)',
+          minuteText: '#ecfeff',
+          minuteTick: '#7dd3fc',
+          hourRingBg: '#04171f',
+          hourRingEdge: 'rgba(45, 212, 191, 0.4)',
+          hourText: '#f0fdfa',
+          oceanShallow: '#0f766e',
+          oceanMid: '#0c4a6e',
+          oceanDeep: '#031e26',
+          landBase: '#a3b18a',
+          landHighlight: '#dad7cd',
+          landShadow: '#3a5a40',
+          coastline: 'rgba(153, 246, 228, 0.5)',
+          atmosphere: 'rgba(45, 212, 191, 0.55)',
+          pointer: '#2dd4bf',
+          pointerCore: '#ffffff',
+          lumeColor: '#5eead4',
+          lumeGlow: 'rgba(94, 234, 212, 0.75)'
+        },
+        arctic: {
+          name: 'Arctic Silver',
+          caseLight: '#f1f5f9',
+          caseMid: '#94a3b8',
+          caseDark: '#334155',
+          bezelInner: '#1e293b',
+          minuteRingBg: '#172030',
+          minuteRingBorder: 'rgba(226, 232, 240, 0.28)',
+          minuteText: '#f8fafc',
+          minuteTick: '#cbd5e1',
+          hourRingBg: '#0f172a',
+          hourRingEdge: 'rgba(226, 232, 240, 0.36)',
+          hourText: '#ffffff',
+          oceanShallow: '#3b82f6',
+          oceanMid: '#1e3a5f',
+          oceanDeep: '#0f1c2e',
+          landBase: '#cbd5e1',
+          landHighlight: '#f8fafc',
+          landShadow: '#64748b',
+          coastline: 'rgba(255, 255, 255, 0.65)',
+          atmosphere: 'rgba(186, 230, 253, 0.5)',
+          pointer: '#f8fafc',
+          pointerCore: '#38bdf8',
+          lumeColor: '#7dd3fc',
+          lumeGlow: 'rgba(125, 211, 252, 0.8)'
+        },
+        gilded: {
+          name: 'Gilded Gold',
+          caseLight: '#fde68a',
+          caseMid: '#b48a3e',
+          caseDark: '#3b2c12',
+          bezelInner: '#15120c',
+          minuteRingBg: '#0d111a',
+          minuteRingBorder: 'rgba(251, 191, 36, 0.36)',
+          minuteText: '#fef3c7',
+          minuteTick: '#d4af37',
+          hourRingBg: '#090d14',
+          hourRingEdge: 'rgba(245, 158, 11, 0.45)',
+          hourText: '#fef3c7',
+          oceanShallow: '#1e3a8a',
+          oceanMid: '#0f2352',
+          oceanDeep: '#060c1d',
+          landBase: '#d4af37',
+          landHighlight: '#fde68a',
+          landShadow: '#785615',
+          coastline: 'rgba(253, 230, 138, 0.55)',
+          atmosphere: 'rgba(251, 191, 36, 0.45)',
+          pointer: '#fbbf24',
+          pointerCore: '#fffbeb',
+          lumeColor: '#67e8f9',
+          lumeGlow: 'rgba(103, 232, 249, 0.78)'
+        }
+      };
+
+      // Stylized Earth continent polygons in [longitude (-180..180), latitude (-90..90)]
+      const CONTINENTS = [
+        // North America
+        [[-168,66],[-156,71],[-132,70],[-112,68],[-92,69],[-78,62],[-65,58],[-55,50],[-67,44],[-75,36],[-81,25],[-83,29],[-91,29],[-97,22],[-92,15],[-84,10],[-78,8],[-84,12],[-95,16],[-105,20],[-112,28],[-117,33],[-124,42],[-125,50],[-136,58],[-152,60],[-164,55]],
+        // Greenland
+        [[-52,60],[-42,60],[-22,68],[-18,78],[-32,83],[-54,81],[-62,74],[-54,68]],
+        // South America
+        [[-78,9],[-70,12],[-60,8],[-50,1],[-35,-6],[-38,-15],[-41,-23],[-50,-32],[-62,-42],[-67,-54],[-73,-50],[-75,-38],[-71,-20],[-81,-5],[-78,2]],
+        // Europe
+        [[-9,37],[-9,43],[-2,43],[0,48],[4,52],[8,54],[10,58],[5,61],[14,68],[28,70],[38,67],[42,56],[34,47],[28,41],[22,38],[16,40],[12,44],[5,43],[-5,36]],
+        // Africa
+        [[-17,15],[-12,28],[-5,35],[10,36],[20,32],[32,31],[42,12],[51,11],[42,-4],[35,-24],[25,-34],[18,-34],[14,-20],[12,-5],[5,5],[-8,5],[-15,10]],
+        // Asia
+        [[28,41],[35,36],[46,30],[58,22],[68,24],[73,16],[77,8],[82,16],[90,22],[98,16],[104,2],[109,12],[108,22],[120,24],[122,32],[128,36],[134,44],[142,54],[160,58],[172,65],[150,70],[120,73],[92,72],[64,69],[42,56],[34,47]],
+        // Japan (stylized)
+        [[130,31],[135,34],[140,36],[142,41],[145,44],[140,42],[136,36],[130,33]],
+        // Australia
+        [[114,-22],[122,-18],[132,-12],[142,-11],[149,-20],[153,-28],[149,-37],[139,-35],[128,-32],[115,-34],[113,-27]],
+        // Madagascar
+        [[44,-25],[47,-25],[50,-15],[48,-12],[45,-17]],
+        // Antarctica (polar cap band)
+        [[-180,-72],[-120,-70],[-60,-68],[0,-71],[60,-69],[120,-67],[180,-72],[180,-90],[-180,-90]]
+      ];
+
+      // State
+      const PRESET_KEYS = ['atlantic', 'pacific', 'arctic', 'gilded', 'lume'];
+      const LAST_PRESET_STORAGE_KEY = 'ciga_bp2_last_preset';
+
+      const state = {
+        speed: 1,
+        themeKey: 'atlantic',
+        lume: false,
+        settingsOpen: false,
+        anchorRealMs: Date.now(),
+        anchorSimMs: Date.now(),
+        dpr: Math.min(window.devicePixelRatio || 1, 2.5),
+        size: 600
+      };
+
+      // Helpers
+      function getSimDate() {
+        if (state.speed === 1) {
+          return new Date();
+        }
+        const elapsed = Date.now() - state.anchorRealMs;
+        return new Date(state.anchorSimMs + elapsed * state.speed);
+      }
+
+      function setSpeed(newSpeed) {
+        const now = Date.now();
+        if (newSpeed === 1) {
+          // Snap back to real-time system clock
+          state.speed = 1;
+          state.anchorRealMs = now;
+          state.anchorSimMs = now;
+        } else {
+          // Preserve current simulated time when switching speeds
+          state.anchorSimMs = getSimDate().getTime();
+          state.anchorRealMs = now;
+          state.speed = newSpeed;
+        }
+        syncUI();
+      }
+
+      function setTheme(key) {
+        if (key === 'lume') {
+          state.lume = true;
+          syncUI();
+          return;
+        }
+        if (!THEMES[key]) return;
+        state.themeKey = key;
+        state.lume = false;
+        syncUI();
+      }
+
+      function pickRandomColorwayOnLoad() {
+        let lastPreset = null;
+        try {
+          lastPreset = sessionStorage.getItem(LAST_PRESET_STORAGE_KEY);
+        } catch (err) {
+          lastPreset = null;
+        }
+
+        const candidates = PRESET_KEYS.filter((key) => key !== lastPreset);
+        const pool = candidates.length > 0 ? candidates : PRESET_KEYS;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+        try {
+          sessionStorage.setItem(LAST_PRESET_STORAGE_KEY, chosen);
+        } catch (err) {
+          // Ignore storage errors in restricted contexts
+        }
+
+        if (chosen === 'lume') {
+          state.themeKey = 'atlantic';
+          state.lume = true;
+        } else {
+          state.themeKey = chosen;
+          state.lume = false;
+        }
+      }
+
+      function toggleSettings(forceOpen) {
+        state.settingsOpen = typeof forceOpen === 'boolean' ? forceOpen : !state.settingsOpen;
+        settingsToggle.setAttribute('aria-expanded', String(state.settingsOpen));
+        settingsPanel.classList.toggle('open', state.settingsOpen);
+        settingsPanel.classList.toggle('closed', !state.settingsOpen);
+        gearIcon.style.transform = state.settingsOpen ? 'rotate(60deg)' : 'rotate(0deg)';
+      }
+
+      function syncUI() {
+        speedButtons.forEach((btn) => {
+          const active = Number(btn.dataset.speed) === state.speed;
+          btn.className = active
+            ? 'speed-btn rounded-xl py-2 px-1 text-xs font-semibold transition-all cursor-pointer border border-sky-400/60 bg-sky-500/25 text-white shadow-inner'
+            : 'speed-btn rounded-xl py-2 px-1 text-xs font-medium transition-all cursor-pointer border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10';
+        });
+
+        themeButtons.forEach((btn) => {
+          const btnKey = btn.dataset.preset || btn.dataset.theme;
+          const active = btnKey === 'lume'
+            ? state.lume
+            : (!state.lume && btnKey === state.themeKey);
+          const spanClass = btnKey === 'lume' ? 'col-span-2 ' : '';
+          btn.className = active
+            ? `theme-btn ${spanClass}rounded-xl p-2.5 text-left text-xs font-semibold transition-all cursor-pointer border border-sky-400/60 bg-sky-500/20 text-white flex items-center gap-2`
+            : `theme-btn ${spanClass}rounded-xl p-2.5 text-left text-xs font-medium transition-all cursor-pointer border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 flex items-center gap-2`;
+        });
+      }
+
+      // Wire events
+      settingsToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleSettings();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (state.settingsOpen && !settingsContainer.contains(e.target)) {
+          toggleSettings(false);
+        }
+      });
+
+      speedButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setSpeed(Number(btn.dataset.speed)));
+      });
+
+      themeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setTheme(btn.dataset.preset || btn.dataset.theme));
+      });
+
+      // Responsive DPR Canvas Sizing
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const cssSize = Math.max(240, Math.min(rect.width, rect.height));
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        state.size = cssSize;
+        canvas.width = Math.round(cssSize * state.dpr);
+        canvas.height = Math.round(cssSize * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Helper to project lon/lat onto a sphere centered at (cx, cy) with radius R
+      function projectSphere(lonDeg, latDeg, rotLonDeg, tiltLatDeg) {
+        const deg2rad = Math.PI / 180;
+        const lon = (lonDeg + rotLonDeg) * deg2rad;
+        const lat = latDeg * deg2rad;
+        const tilt = tiltLatDeg * deg2rad;
+
+        const cosLat = Math.cos(lat);
+        const x = cosLat * Math.sin(lon);
+        const y0 = Math.sin(lat);
+        const z0 = cosLat * Math.cos(lon);
+
+        const y = y0 * Math.cos(tilt) - z0 * Math.sin(tilt);
+        const z = y0 * Math.sin(tilt) + z0 * Math.cos(tilt);
+
+        return { x, y, z };
+      }
+
+      // Draw outer brushed titanium pebble-like case & bevels
+      function drawCase(cx, cy, rOuter, theme) {
+        // Outer drop shadow
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOuter * 0.99, 0, Math.PI * 2);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+        ctx.shadowBlur = rOuter * 0.1;
+        ctx.shadowOffsetY = rOuter * 0.03;
+        ctx.fillStyle = theme.caseDark;
+        ctx.fill();
+        ctx.restore();
+
+        // Main brushed metallic bezel gradient
+        const caseGrad = ctx.createLinearGradient(cx - rOuter, cy - rOuter, cx + rOuter, cy + rOuter);
+        caseGrad.addColorStop(0, theme.caseLight);
+        caseGrad.addColorStop(0.28, theme.caseMid);
+        caseGrad.addColorStop(0.55, theme.caseLight);
+        caseGrad.addColorStop(0.82, theme.caseDark);
+        caseGrad.addColorStop(1, theme.caseMid);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+        ctx.fillStyle = caseGrad;
+        ctx.fill();
+
+        // Subtle radial brushed sheen
+        const brushGrad = ctx.createConicGradient(-Math.PI / 4, cx, cy);
+        brushGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
+        brushGrad.addColorStop(0.18, 'rgba(0,0,0,0.16)');
+        brushGrad.addColorStop(0.35, 'rgba(255,255,255,0.14)');
+        brushGrad.addColorStop(0.55, 'rgba(0,0,0,0.22)');
+        brushGrad.addColorStop(0.76, 'rgba(255,255,255,0.2)');
+        brushGrad.addColorStop(1, 'rgba(255,255,255,0.22)');
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+        ctx.fillStyle = brushGrad;
+        ctx.fill();
+
+        // Inner chamfered bezel step
+        const rStep = rOuter * 0.945;
+        const stepGrad = ctx.createLinearGradient(cx - rStep, cy + rStep, cx + rStep, cy - rStep);
+        stepGrad.addColorStop(0, theme.caseDark);
+        stepGrad.addColorStop(0.5, theme.caseLight);
+        stepGrad.addColorStop(1, theme.caseDark);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rStep, 0, Math.PI * 2);
+        ctx.fillStyle = stepGrad;
+        ctx.fill();
+
+        // Dark recessed dial well
+        const rWell = rOuter * 0.915;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rWell, 0, Math.PI * 2);
+        ctx.fillStyle = theme.bezelInner;
+        ctx.fill();
+      }
+
+      // 1. Stationary Outer Minute Ring (0–55 in increments of 5, 12 o'clock = 00/60)
+      function drawOuterMinuteRing(cx, cy, rOuterMin, rInnerMin, theme, lume) {
+        // Track background
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOuterMin, 0, Math.PI * 2);
+        ctx.arc(cx, cy, rInnerMin, 0, Math.PI * 2, true);
+        ctx.fillStyle = lume ? '#030812' : theme.minuteRingBg;
+        ctx.fill();
+
+        // Hairline ring divider
+        ctx.beginPath();
+        ctx.arc(cx, cy, rInnerMin, 0, Math.PI * 2);
+        ctx.strokeStyle = lume ? 'rgba(56, 246, 214, 0.35)' : theme.minuteRingBorder;
+        ctx.lineWidth = Math.max(1, rOuterMin * 0.004);
+        ctx.stroke();
+
+        // 60 minute ticks
+        for (let m = 0; m < 60; m++) {
+          const angle = (m / 60) * Math.PI * 2 - Math.PI / 2;
+          const isFive = m % 5 === 0;
+          const tickOuter = rOuterMin * 0.985;
+          const tickInner = isFive ? rOuterMin * 0.92 : rOuterMin * 0.948;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angle) * tickOuter, cy + Math.sin(angle) * tickOuter);
+          ctx.lineTo(cx + Math.cos(angle) * tickInner, cy + Math.sin(angle) * tickInner);
+          if (lume) {
+            ctx.strokeStyle = isFive ? theme.lumeColor : 'rgba(56, 246, 214, 0.45)';
+            if (isFive) {
+              ctx.shadowColor = theme.lumeGlow;
+              ctx.shadowBlur = 8;
+            }
+          } else {
+            ctx.strokeStyle = isFive ? theme.minuteText : theme.minuteTick;
+          }
+          ctx.lineWidth = isFive ? Math.max(1.8, rOuterMin * 0.009) : Math.max(1, rOuterMin * 0.004);
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Minute numerals (00, 05, 10 ... 55)
+        const rText = (rOuterMin * 0.90 + rInnerMin * 1.01) / 2;
+        const fontSize = Math.max(11, rOuterMin * 0.072);
+        ctx.save();
+        ctx.font = `600 ${fontSize}px 'Inter', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (lume) {
+          ctx.fillStyle = theme.lumeColor;
+          ctx.shadowColor = theme.lumeGlow;
+          ctx.shadowBlur = 12;
+        } else {
+          ctx.fillStyle = theme.minuteText;
+        }
+
+        for (let m = 0; m < 60; m += 5) {
+          const angle = (m / 60) * Math.PI * 2 - Math.PI / 2;
+          const x = cx + Math.cos(angle) * rText;
+          const y = cy + Math.sin(angle) * rText;
+          const label = m === 0 ? '60' : String(m).padStart(2, '0');
+          ctx.fillText(label, x, y);
+        }
+        ctx.restore();
+      }
+
+      // 2. Rotating Hour Ring (1–12) using Asynchronous-Follow geometry
+      // Hour ring rotates so the current hour numeral aligns directly with the current minute angle!
+      function drawRotatingHourRing(cx, cy, rOuterHr, rInnerHr, hourCont, minAngleRad, theme, lume) {
+        // Track background
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOuterHr, 0, Math.PI * 2);
+        ctx.arc(cx, cy, rInnerHr, 0, Math.PI * 2, true);
+        ctx.fillStyle = lume ? '#02060f' : theme.hourRingBg;
+        ctx.fill();
+
+        // Concentric depth shadow & divider
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOuterHr, 0, Math.PI * 2);
+        ctx.strokeStyle = lume ? 'rgba(56, 246, 214, 0.25)' : theme.hourRingEdge;
+        ctx.lineWidth = Math.max(1, rOuterHr * 0.006);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, rInnerHr, 0, Math.PI * 2);
+        ctx.strokeStyle = lume ? 'rgba(56, 246, 214, 0.35)' : theme.hourRingEdge;
+        ctx.lineWidth = Math.max(1, rOuterHr * 0.007);
+        ctx.stroke();
+
+        // Asynchronous-Follow rotation:
+        // At time (h, m), pointer is at minAngle = (minCont / 60) * 2π - π/2.
+        // We place hour numeral `h` at base offset (h / 12) * 2π on the disc,
+        // and rotate the entire disc by: discRotation = minAngle - (hourCont / 12) * 2π.
+        // Net result: the current continuous hour always sits directly beneath the pointer!
+        const hourDiscRotation = minAngleRad - (hourCont / 12) * Math.PI * 2;
+        const rText = (rOuterHr + rInnerHr) / 2;
+        const fontSize = Math.max(13, rOuterHr * 0.115);
+
+        ctx.save();
+        ctx.font = `700 ${fontSize}px 'Inter', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let h = 1; h <= 12; h++) {
+          const angle = hourDiscRotation + (h / 12) * Math.PI * 2;
+          const x = cx + Math.cos(angle) * rText;
+          const y = cy + Math.sin(angle) * rText;
+
+          // Subtle tick between hours
+          const halfAngle = angle + Math.PI / 12;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(halfAngle) * (rOuterHr * 0.96), cy + Math.sin(halfAngle) * (rOuterHr * 0.96));
+          ctx.lineTo(cx + Math.cos(halfAngle) * (rInnerHr * 1.05), cy + Math.sin(halfAngle) * (rInnerHr * 1.05));
+          ctx.strokeStyle = lume ? 'rgba(56, 246, 214, 0.32)' : 'rgba(255, 255, 255, 0.16)';
+          ctx.lineWidth = Math.max(1, rOuterHr * 0.005);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(x, y);
+          // Keep numerals upright for effortless legibility
+          if (lume) {
+            ctx.fillStyle = theme.lumeColor;
+            ctx.shadowColor = theme.lumeGlow;
+            ctx.shadowBlur = 14;
+          } else {
+            ctx.fillStyle = theme.hourText;
+          }
+          ctx.fillText(String(h), 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // 3. 3D-Shaded Rotating Earth Sphere at Center
+      function drawEarthGlobe(cx, cy, rGlobe, simDate, theme, lume) {
+        // Atmospheric outer rim glow
+        ctx.save();
+        const atmoGrad = ctx.createRadialGradient(cx, cy, rGlobe * 0.92, cx, cy, rGlobe * 1.13);
+        atmoGrad.addColorStop(0, lume ? theme.lumeGlow : theme.atmosphere);
+        atmoGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.beginPath();
+        ctx.arc(cx, cy, rGlobe * 1.13, 0, Math.PI * 2);
+        ctx.fillStyle = atmoGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // Clip to sphere
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rGlobe, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Deep ocean radial gradient (off-center sun highlight)
+        const oceanGrad = ctx.createRadialGradient(
+          cx - rGlobe * 0.32,
+          cy - rGlobe * 0.30,
+          rGlobe * 0.08,
+          cx,
+          cy,
+          rGlobe * 1.05
+        );
+        if (lume) {
+          oceanGrad.addColorStop(0, '#092435');
+          oceanGrad.addColorStop(0.55, '#041320');
+          oceanGrad.addColorStop(1, '#01050c');
+        } else {
+          oceanGrad.addColorStop(0, theme.oceanShallow);
+          oceanGrad.addColorStop(0.52, theme.oceanMid);
+          oceanGrad.addColorStop(1, theme.oceanDeep);
+        }
+        ctx.fillStyle = oceanGrad;
+        ctx.fillRect(cx - rGlobe, cy - rGlobe, rGlobe * 2, rGlobe * 2);
+
+        // Rotate globe smoothly based on time (full rotation every 24h simulated)
+        const dayFraction = (
+          simDate.getUTCHours() * 3600 +
+          simDate.getUTCMinutes() * 60 +
+          simDate.getUTCSeconds() +
+          simDate.getUTCMilliseconds() / 1000
+        ) / 86400;
+        const rotLonDeg = dayFraction * 360 + 25; // slight offset so Americas/Atlantic start visible
+        const tiltLatDeg = 18;
+
+        // Latitude & Longitude Graticule lines
+        ctx.strokeStyle = lume ? 'rgba(56, 246, 214, 0.14)' : 'rgba(186, 230, 253, 0.14)';
+        ctx.lineWidth = Math.max(0.7, rGlobe * 0.004);
+
+        for (let lat = -60; lat <= 60; lat += 30) {
+          ctx.beginPath();
+          let started = false;
+          for (let lon = -180; lon <= 180; lon += 6) {
+            const p = projectSphere(lon, lat, rotLonDeg, tiltLatDeg);
+            if (p.z > 0) {
+              const sx = cx + p.x * rGlobe;
+              const sy = cy - p.y * rGlobe;
+              if (!started) {
+                ctx.moveTo(sx, sy);
+                started = true;
+              } else {
+                ctx.lineTo(sx, sy);
+              }
+            } else {
+              started = false;
+            }
+          }
+          ctx.stroke();
+        }
+
+        for (let lon = -180; lon < 180; lon += 30) {
+          ctx.beginPath();
+          let started = false;
+          for (let lat = -84; lat <= 84; lat += 6) {
+            const p = projectSphere(lon, lat, rotLonDeg, tiltLatDeg);
+            if (p.z > 0) {
+              const sx = cx + p.x * rGlobe;
+              const sy = cy - p.y * rGlobe;
+              if (!started) {
+                ctx.moveTo(sx, sy);
+                started = true;
+              } else {
+                ctx.lineTo(sx, sy);
+              }
+            } else {
+              started = false;
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Embossed Continents
+        CONTINENTS.forEach((poly) => {
+          const pts = poly.map(([lon, lat]) => projectSphere(lon, lat, rotLonDeg, tiltLatDeg));
+          // Only draw polygon if at least part faces the camera
+          const visibleCount = pts.reduce((acc, p) => acc + (p.z > -0.15 ? 1 : 0), 0);
+          if (visibleCount < 3) return;
+
+          ctx.beginPath();
+          pts.forEach((p, i) => {
+            // Clamp points slightly behind limb so shapes wrap cleanly around sphere edge
+            const len = Math.hypot(p.x, p.y);
+            const scale = p.z < 0 && len > 0.001 ? 1 / len : 1;
+            const sx = cx + p.x * scale * rGlobe;
+            const sy = cy - p.y * scale * rGlobe;
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          });
+          ctx.closePath();
+
+          if (lume) {
+            ctx.fillStyle = 'rgba(10, 42, 52, 0.9)';
+            ctx.fill();
+            ctx.save();
+            ctx.strokeStyle = theme.lumeColor;
+            ctx.lineWidth = Math.max(1.2, rGlobe * 0.01);
+            ctx.shadowColor = theme.lumeGlow;
+            ctx.shadowBlur = 10;
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            const landGrad = ctx.createLinearGradient(cx - rGlobe * 0.5, cy - rGlobe * 0.5, cx + rGlobe * 0.5, cy + rGlobe * 0.5);
+            landGrad.addColorStop(0, theme.landHighlight);
+            landGrad.addColorStop(0.55, theme.landBase);
+            landGrad.addColorStop(1, theme.landShadow);
+            ctx.fillStyle = landGrad;
+            ctx.fill();
+            ctx.strokeStyle = theme.coastline;
+            ctx.lineWidth = Math.max(0.8, rGlobe * 0.006);
+            ctx.stroke();
+          }
+        });
+
+        // Subtle solar day/night terminator shading on the right-bottom limb
+        const termGrad = ctx.createRadialGradient(
+          cx - rGlobe * 0.42,
+          cy - rGlobe * 0.36,
+          rGlobe * 0.25,
+          cx,
+          cy,
+          rGlobe * 1.02
+        );
+        termGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+        termGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
+        termGrad.addColorStop(0.85, 'rgba(0, 0, 0, 0.48)');
+        termGrad.addColorStop(1, 'rgba(0, 0, 0, 0.72)');
+        ctx.fillStyle = termGrad;
+        ctx.fillRect(cx - rGlobe, cy - rGlobe, rGlobe * 2, rGlobe * 2);
+
+        ctx.restore();
+
+        // Crisp rim outline around Earth sphere
+        ctx.beginPath();
+        ctx.arc(cx, cy, rGlobe, 0, Math.PI * 2);
+        ctx.strokeStyle = lume ? theme.lumeColor : 'rgba(226, 232, 240, 0.32)';
+        ctx.lineWidth = Math.max(1.2, rGlobe * 0.008);
+        ctx.stroke();
+      }
+
+      // 4. Compass Rose / Mariner Arrow Pointer
+      // Points directly at the current minute on the outer track AND through the current hour on the inner hour ring
+      function drawMarinerPointer(cx, cy, rGlobe, rInnerHr, rOuterHr, rInnerMin, minAngleRad, theme, lume) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(minAngleRad);
+
+        const tipR = rOuterHr + (rInnerMin - rOuterHr) * 0.65;
+        const baseR = rGlobe * 0.88;
+        const halfWidth = rGlobe * 0.095;
+
+        // Luminous pointer halo
+        if (lume) {
+          ctx.shadowColor = theme.lumeGlow;
+          ctx.shadowBlur = 16;
+        } else {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+          ctx.shadowBlur = 8;
+        }
+
+        // Mariner triangular compass pointer bridging globe -> hour ring -> minute ring
+        ctx.beginPath();
+        ctx.moveTo(tipR, 0);
+        ctx.lineTo(baseR, -halfWidth);
+        ctx.lineTo(baseR + (rInnerHr - baseR) * 0.38, 0);
+        ctx.lineTo(baseR, halfWidth);
+        ctx.closePath();
+        ctx.fillStyle = lume ? theme.lumeColor : theme.pointer;
+        ctx.fill();
+
+        // Inner bright core line for razor-sharp reading
+        ctx.beginPath();
+        ctx.moveTo(tipR * 0.99, 0);
+        ctx.lineTo(baseR + (rInnerHr - baseR) * 0.45, 0);
+        ctx.strokeStyle = lume ? '#ffffff' : theme.pointerCore;
+        ctx.lineWidth = Math.max(1.4, rGlobe * 0.01);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Tiny hairline needle extension pointing straight into the outer minute track
+        ctx.beginPath();
+        ctx.moveTo(rOuterHr, 0);
+        ctx.lineTo(rInnerMin * 1.06, 0);
+        ctx.strokeStyle = lume ? theme.lumeColor : theme.pointer;
+        ctx.lineWidth = Math.max(1.5, rGlobe * 0.012);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Domed Sapphire Crystal Specular Reflection
+      function drawSapphireReflection(cx, cy, rCrystal) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rCrystal, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Upper-left domed glass highlight
+        const sheen = ctx.createLinearGradient(
+          cx - rCrystal,
+          cy - rCrystal,
+          cx + rCrystal * 0.3,
+          cy + rCrystal * 0.3
+        );
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+        sheen.addColorStop(0.32, 'rgba(255, 255, 255, 0.05)');
+        sheen.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+        sheen.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(cx - rCrystal, cy - rCrystal, rCrystal * 2, rCrystal * 2);
+
+        // Curved specular arc
+        ctx.beginPath();
+        ctx.ellipse(cx - rCrystal * 0.22, cy - rCrystal * 0.42, rCrystal * 0.62, rCrystal * 0.24, -0.45, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.055)';
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Main Render Loop
+      function render() {
+        const size = state.size;
+        const cx = size / 2;
+        const cy = size / 2;
+        const rOuter = size * 0.47;
+        const theme = THEMES[state.themeKey];
+        const lume = state.lume;
+
+        const simDate = getSimDate();
+        const h24 = simDate.getHours();
+        const h12 = h24 % 12;
+        const m = simDate.getMinutes();
+        const s = simDate.getSeconds();
+        const ms = simDate.getMilliseconds();
+
+        const secCont = s + ms / 1000;
+        const minCont = m + secCont / 60;
+        const hourCont = h12 + minCont / 60;
+
+        // Angle for the current minute on the outer fixed ring (12 o'clock = -π/2)
+        const minAngleRad = (minCont / 60) * Math.PI * 2 - Math.PI / 2;
+
+        // Update digital readout in settings drawer
+        digitalReadout.textContent =
+          `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Radii proportions
+        const rOuterMin = rOuter * 0.912;
+        const rInnerMin = rOuter * 0.768;
+        const rOuterHr = rOuter * 0.758;
+        const rInnerHr = rOuter * 0.618;
+        const rGlobe = rOuter * 0.568;
+
+        drawCase(cx, cy, rOuter, theme);
+        drawOuterMinuteRing(cx, cy, rOuterMin, rInnerMin, theme, lume);
+        drawRotatingHourRing(cx, cy, rOuterHr, rInnerHr, hourCont, minAngleRad, theme, lume);
+        drawEarthGlobe(cx, cy, rGlobe, simDate, theme, lume);
+        drawMarinerPointer(cx, cy, rGlobe, rInnerHr, rOuterHr, rInnerMin, minAngleRad, theme, lume);
+        drawSapphireReflection(cx, cy, rOuterMin);
+
+        requestAnimationFrame(render);
+      }
+
+      // Initialize
+      pickRandomColorwayOnLoad();
+      syncUI();
+      resizeCanvas();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>

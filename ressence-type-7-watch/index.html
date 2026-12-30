@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ressence Type 7 — ROCS Orbital GMT</title>
+  <style>
+    :root {
+      --bg: #07090d;
+      --panel-bg: rgba(16, 20, 28, 0.72);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --text: #e8edf5;
+      --muted: #8b96a8;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 45%, #121824 0%, #07090d 65%, #040508 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .watch-wrap {
+      width: min(94vw, 94vh);
+      height: min(94vw, 94vh);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas#watchCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+
+    /* Translucent Top-Right Settings Trigger */
+    .settings-toggle {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 100;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(20, 25, 35, 0.55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .settings-toggle:hover {
+      background: rgba(34, 42, 58, 0.78);
+      border-color: rgba(255, 255, 255, 0.35);
+      transform: scale(1.05);
+    }
+
+    .settings-toggle svg {
+      width: 21px;
+      height: 21px;
+      transition: transform 0.35s ease;
+    }
+
+    .settings-toggle.open svg {
+      transform: rotate(60deg);
+    }
+
+    /* Top-Left Ressence Brand Link */
+    .brand-link {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      z-index: 100;
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(20, 25, 35, 0.55);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      text-decoration: none;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .brand-link:hover {
+      background: rgba(34, 42, 58, 0.78);
+      border-color: rgba(255, 255, 255, 0.35);
+      transform: translateY(-1px) scale(1.02);
+    }
+
+    .brand-link img {
+      height: 22px;
+      width: auto;
+      display: block;
+      filter: invert(1) brightness(1.1);
+      opacity: 0.92;
+      transition: opacity 0.2s ease;
+    }
+
+    .brand-link:hover img {
+      opacity: 1;
+    }
+
+    /* Dropdown Settings Drawer */
+    .settings-drawer {
+      position: fixed;
+      top: 72px;
+      right: 18px;
+      z-index: 99;
+      width: min(300px, calc(100vw - 36px));
+      border-radius: 16px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 16px;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .settings-drawer.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .drawer-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #f8fafc;
+    }
+
+    .drawer-sub {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .section {
+      margin-bottom: 14px;
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .section-value {
+      color: #f1f5f9;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #dbe4f0;
+      border-radius: 9px;
+      padding: 8px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #ffffff;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .segmented.two {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .segmented .btn {
+      justify-content: center;
+      padding: 7px 6px;
+    }
+
+    select.gmt-select {
+      width: 100%;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 16, 24, 0.85);
+      color: #f8fafc;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select.gmt-select:focus {
+      border-color: rgba(56, 189, 248, 0.7);
+    }
+
+    .live-readout {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="watch-wrap" id="watchWrap">
+      <canvas id="watchCanvas"></canvas>
+    </div>
+  </main>
+
+  <!-- Top-Left Ressence Logo Link -->
+  <a
+    class="brand-link"
+    href="https://ressencewatches.com/pages/type-7"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Ressence Type 7 Official Page"
+    title="Ressence Type 7"
+  >
+    <img
+      src="https://ressencewatches.com/cdn/shop/files/LOGO-2022_horizontal_black_160x@2x.png?v=1669656524"
+      alt="Ressence"
+      onerror="this.replaceWith(Object.assign(document.createElement('span'), { textContent: 'RESSENCE', style: 'color:#f8fafc;font-size:13px;font-weight:700;letter-spacing:0.22em;' }))"
+    />
+  </a>
+
+  <!-- Translucent Top-Right Settings Button -->
+  <button class="settings-toggle" id="settingsToggle" aria-label="Toggle Settings" title="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
+  <!-- Dropdown Settings Drawer -->
+  <aside class="settings-drawer" id="settingsDrawer" aria-label="Watch Settings">
+    <div class="drawer-header">
+      <span class="drawer-title">Ressence Type 7</span>
+      <span class="drawer-sub">ROCS Oil-Filled GMT</span>
+    </div>
+
+    <div class="section">
+      <div class="section-label"><span>Edition Colorway</span></div>
+      <div class="preset-grid" id="presetGrid"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label"><span>Speed Control</span></div>
+      <div class="segmented" id="speedGroup">
+        <button class="btn active" data-speed="1">1x Live</button>
+        <button class="btn" data-speed="60">60x</button>
+        <button class="btn" data-speed="600">600x</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">
+        <span>GMT Offset</span>
+        <span class="section-value" id="gmtOffsetValue">GMT +0</span>
+      </div>
+      <select class="gmt-select" id="gmtSelect"></select>
+    </div>
+
+    <div class="section">
+      <div class="section-label"><span>Lighting / Lume</span></div>
+      <div class="segmented two" id="lumeGroup">
+        <button class="btn active" data-lume="day">Day</button>
+        <button class="btn" data-lume="night">Night (Lume)</button>
+      </div>
+    </div>
+
+    <div class="live-readout">
+      <span id="localReadout">LOC --:--:--</span>
+      <span id="gmtReadout">GMT --:--</span>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('watchCanvas');
+      const ctx = canvas.getContext('2d');
+      const watchWrap = document.getElementById('watchWrap');
+
+      // Settings UI elements
+      const settingsToggle = document.getElementById('settingsToggle');
+      const settingsDrawer = document.getElementById('settingsDrawer');
+      const presetGrid = document.getElementById('presetGrid');
+      const speedGroup = document.getElementById('speedGroup');
+      const gmtSelect = document.getElementById('gmtSelect');
+      const gmtOffsetValue = document.getElementById('gmtOffsetValue');
+      const lumeGroup = document.getElementById('lumeGroup');
+      const localReadout = document.getElementById('localReadout');
+      const gmtReadout = document.getElementById('gmtReadout');
+
+      // Ressence Type 7 Colorway Presets
+      const PRESETS = {
+        nightBlue: {
+          name: 'Night Blue',
+          code: 'TYPE 7 N',
+          swatch: '#1c3a5e',
+          dial: '#142b47',
+          disc: '#1a3556',
+          subDial: '#132842',
+          ring: '#0f2036',
+          ringBorder: 'rgba(180, 210, 245, 0.22)',
+          bezelOuter: '#8e9aa8',
+          bezelMid: '#3a424d',
+          bezelInner: '#1e2630',
+          numerals: '#eef4fb',
+          ticks: '#c9d7e8',
+          handPrimary: '#f8fbff',
+          handAccent: '#38bdf8',
+          gmtNight: '#0c1b2e',
+          gmtDay: '#254a75',
+          lumeColor: '#52f2e2',
+          lumeGlow: 'rgba(82, 242, 226, 0.72)'
+        },
+        cactusGreen: {
+          name: 'Cactus Green',
+          code: 'TYPE 7 C',
+          swatch: '#2f5745',
+          dial: '#244537',
+          disc: '#2b5241',
+          subDial: '#1f3d30',
+          ring: '#183026',
+          ringBorder: 'rgba(195, 225, 210, 0.22)',
+          bezelOuter: '#939d99',
+          bezelMid: '#3d4542',
+          bezelInner: '#202624',
+          numerals: '#f0f7f3',
+          ticks: '#cde0d6',
+          handPrimary: '#f6fbf8',
+          handAccent: '#f97316',
+          gmtNight: '#12261e',
+          gmtDay: '#396b55',
+          lumeColor: '#69f7b0',
+          lumeGlow: 'rgba(105, 247, 176, 0.72)'
+        },
+        midnightBlack: {
+          name: 'Midnight Black',
+          code: 'TYPE 7 B',
+          swatch: '#191d24',
+          dial: '#11141a',
+          disc: '#161a22',
+          subDial: '#0e1117',
+          ring: '#0a0c10',
+          ringBorder: 'rgba(220, 228, 240, 0.18)',
+          bezelOuter: '#78808c',
+          bezelMid: '#2d323a',
+          bezelInner: '#171a20',
+          numerals: '#f3f6fb',
+          ticks: '#b8c2d1',
+          handPrimary: '#ffffff',
+          handAccent: '#f59e0b',
+          gmtNight: '#090b0f',
+          gmtDay: '#2b323e',
+          lumeColor: '#4cf0ff',
+          lumeGlow: 'rgba(76, 240, 255, 0.72)'
+        },
+        xvSlate: {
+          name: 'XV Slate',
+          code: 'TYPE 7 XV',
+          swatch: '#46505e',
+          dial: '#343c47',
+          disc: '#3c4552',
+          subDial: '#2d343e',
+          ring: '#242a33',
+          ringBorder: 'rgba(225, 232, 242, 0.22)',
+          bezelOuter: '#a0a8b4',
+          bezelMid: '#484f59',
+          bezelInner: '#282d34',
+          numerals: '#f5f7fa',
+          ticks: '#d2dae6',
+          handPrimary: '#ffffff',
+          handAccent: '#38bdf8',
+          gmtNight: '#1d2229',
+          gmtDay: '#525e6f',
+          lumeColor: '#66f5d8',
+          lumeGlow: 'rgba(102, 245, 216, 0.7)'
+        }
+      };
+
+      const PRESET_KEYS = Object.keys(PRESETS);
+      const LAST_PRESET_STORAGE_KEY = 'ressence_type7_last_preset';
+
+      function pickRandomPresetOnLoad() {
+        let lastKey = null;
+        try {
+          lastKey = sessionStorage.getItem(LAST_PRESET_STORAGE_KEY);
+        } catch (err) {
+          lastKey = null;
+        }
+        const candidates = PRESET_KEYS.length > 1
+          ? PRESET_KEYS.filter(key => key !== lastKey)
+          : PRESET_KEYS;
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        try {
+          sessionStorage.setItem(LAST_PRESET_STORAGE_KEY, chosen);
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+        return chosen;
+      }
+
+      const state = {
+        presetKey: pickRandomPresetOnLoad(),
+        speed: 1,
+        gmtOffset: 0,
+        lume: false,
+        simBaseMs: Date.now(),
+        realBaseMs: performance.now()
+      };
+
+      // Build preset buttons
+      PRESET_KEYS.forEach((key) => {
+        const preset = PRESETS[key];
+        const btn = document.createElement('button');
+        btn.className = 'btn' + (key === state.presetKey ? ' active' : '');
+        btn.dataset.preset = key;
+        btn.innerHTML = `<span class="swatch" style="background:${preset.swatch}"></span><span>${preset.name}</span>`;
+        btn.addEventListener('click', () => {
+          state.presetKey = key;
+          presetGrid.querySelectorAll('.btn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+        });
+        presetGrid.appendChild(btn);
+      });
+
+      // Build GMT selector (-12 to +14)
+      for (let offset = -12; offset <= 14; offset++) {
+        const opt = document.createElement('option');
+        opt.value = String(offset);
+        const sign = offset >= 0 ? '+' : '';
+        opt.textContent = `GMT ${sign}${offset}`;
+        if (offset === state.gmtOffset) opt.selected = true;
+        gmtSelect.appendChild(opt);
+      }
+
+      gmtSelect.addEventListener('change', () => {
+        state.gmtOffset = parseInt(gmtSelect.value, 10) || 0;
+        const sign = state.gmtOffset >= 0 ? '+' : '';
+        gmtOffsetValue.textContent = `GMT ${sign}${state.gmtOffset}`;
+      });
+
+      // Settings drawer toggle
+      settingsToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = settingsDrawer.classList.toggle('open');
+        settingsToggle.classList.toggle('open', isOpen);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!settingsDrawer.contains(e.target) && !settingsToggle.contains(e.target)) {
+          settingsDrawer.classList.remove('open');
+          settingsToggle.classList.remove('open');
+        }
+      });
+
+      // Speed controls
+      speedGroup.querySelectorAll('.btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextSpeed = Number(btn.dataset.speed);
+          const nowReal = performance.now();
+          if (nextSpeed === 1) {
+            state.simBaseMs = Date.now();
+          } else {
+            state.simBaseMs = state.simBaseMs + (nowReal - state.realBaseMs) * state.speed;
+          }
+          state.realBaseMs = nowReal;
+          state.speed = nextSpeed;
+          speedGroup.querySelectorAll('.btn').forEach(b => b.classList.toggle('active', Number(b.dataset.speed) === nextSpeed));
+        });
+      });
+
+      // Lume / Lighting controls
+      lumeGroup.querySelectorAll('.btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.lume = btn.dataset.lume === 'night';
+          lumeGroup.querySelectorAll('.btn').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      // Responsive canvas sizing
+      let size = 600;
+      function resizeCanvas() {
+        const rect = watchWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        size = Math.max(220, Math.floor(Math.min(rect.width, rect.height)));
+        canvas.width = Math.floor(size * dpr);
+        canvas.height = Math.floor(size * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function getSimulatedDate() {
+        const elapsed = performance.now() - state.realBaseMs;
+        if (state.speed === 1) return new Date();
+        return new Date(state.simBaseMs + elapsed * state.speed);
+      }
+
+      function pad2(n) {
+        return String(Math.floor(n)).padStart(2, '0');
+      }
+
+      function drawPointerHand(startY, endY, width, color, glow) {
+        ctx.save();
+        if (glow) {
+          ctx.shadowColor = glow;
+          ctx.shadowBlur = width * 2.4;
+        }
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        const half = width / 2;
+        ctx.moveTo(-half, -startY);
+        ctx.lineTo(-half * 0.72, -endY + width * 0.6);
+        ctx.arc(0, -endY + width * 0.45, half * 0.72, Math.PI, 0, false);
+        ctx.lineTo(half, -startY);
+        ctx.arc(0, -startY, half, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawWatch() {
+        const now = getSimulatedDate();
+        const p = PRESETS[state.presetKey];
+        const isLume = state.lume;
+        const glow = isLume ? p.lumeGlow : null;
+
+        const cx = size / 2;
+        const cy = size / 2;
+        const outerR = size * 0.47;
+        const bezelR = outerR * 0.91;
+        const dialR = outerR * 0.85;
+        const discR = dialR * 0.84;
+
+        // Continuous local time components
+        const ms = now.getMilliseconds();
+        const secCont = now.getSeconds() + ms / 1000;
+        const minCont = now.getMinutes() + secCont / 60;
+        const hourCont = (now.getHours() % 12) + minCont / 60;
+
+        // Continuous GMT time using selected offset
+        const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+        const gmtDate = new Date(utcMs + state.gmtOffset * 3600000);
+        const gmtHour24Cont = gmtDate.getHours() + gmtDate.getMinutes() / 60 + gmtDate.getSeconds() / 3600;
+
+        // Update readout in settings drawer
+        localReadout.textContent = `LOC ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+        gmtReadout.textContent = `GMT ${pad2(gmtDate.getHours())}:${pad2(gmtDate.getMinutes())}`;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Ambient drop shadow behind case
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+        ctx.shadowBlur = size * 0.05;
+        ctx.shadowOffsetY = size * 0.015;
+        ctx.fillStyle = '#05070b';
+        ctx.fill();
+        ctx.restore();
+
+        // Grade 5 Titanium crownless outer case
+        const caseGrad = ctx.createLinearGradient(cx - outerR, cy - outerR, cx + outerR, cy + outerR);
+        caseGrad.addColorStop(0, isLume ? '#2a303a' : p.bezelOuter);
+        caseGrad.addColorStop(0.5, isLume ? '#151920' : p.bezelMid);
+        caseGrad.addColorStop(1, isLume ? '#0c0f14' : p.bezelInner);
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+        ctx.fillStyle = caseGrad;
+        ctx.fill();
+
+        // Inner bezel chamfer
+        const bezelGrad = ctx.createLinearGradient(cx + bezelR, cy - bezelR, cx - bezelR, cy + bezelR);
+        bezelGrad.addColorStop(0, isLume ? '#1f252e' : p.bezelOuter);
+        bezelGrad.addColorStop(0.55, isLume ? '#0f1319' : p.bezelInner);
+        bezelGrad.addColorStop(1, isLume ? '#1b2029' : p.bezelMid);
+        ctx.beginPath();
+        ctx.arc(cx, cy, bezelR, 0, Math.PI * 2);
+        ctx.fillStyle = bezelGrad;
+        ctx.fill();
+
+        // Fixed oil-filled dial cavity & outer minute track
+        ctx.beginPath();
+        ctx.arc(cx, cy, dialR, 0, Math.PI * 2);
+        ctx.fillStyle = isLume ? '#05070a' : p.dial;
+        ctx.fill();
+
+        // Outer minute ticks & numerals on fixed ring
+        ctx.save();
+        ctx.translate(cx, cy);
+        const tickOuter = dialR * 0.965;
+        const tickInnerMajor = dialR * 0.89;
+        const tickInnerMinor = dialR * 0.925;
+        for (let m = 0; m < 60; m++) {
+          const angle = (m / 60) * Math.PI * 2;
+          const isMajor = m % 5 === 0;
+          ctx.save();
+          ctx.rotate(angle);
+          ctx.beginPath();
+          ctx.moveTo(0, -tickOuter);
+          ctx.lineTo(0, -(isMajor ? tickInnerMajor : tickInnerMinor));
+          ctx.strokeStyle = isLume ? p.lumeColor : (isMajor ? p.numerals : p.ticks);
+          ctx.globalAlpha = isMajor ? 0.95 : 0.45;
+          ctx.lineWidth = isMajor ? Math.max(2, size * 0.005) : Math.max(1, size * 0.0022);
+          ctx.lineCap = 'round';
+          if (isLume && isMajor) {
+            ctx.shadowColor = p.lumeGlow;
+            ctx.shadowBlur = 8;
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Main ROCS Orbital Disc (rotates once per hour with minutes)
+        const discAngle = (minCont / 60) * Math.PI * 2;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(discAngle);
+
+        // Main rotating disc base
+        ctx.beginPath();
+        ctx.arc(0, 0, discR, 0, Math.PI * 2);
+        ctx.fillStyle = isLume ? '#070a0f' : p.disc;
+        ctx.fill();
+        ctx.lineWidth = Math.max(1, size * 0.002);
+        ctx.strokeStyle = isLume ? 'rgba(255,255,255,0.08)' : p.ringBorder;
+        ctx.stroke();
+
+        // Minute pointer integrated on main ROCS disc (points to 12 o'clock on the disc)
+        drawPointerHand(discR * 0.62, discR * 0.98, Math.max(5, discR * 0.048), isLume ? p.lumeColor : p.handPrimary, glow);
+
+        // Helper to draw a counter-rotating planetary sub-dial that stays upright
+        function drawSubDial(localX, localY, radius, drawContents) {
+          ctx.save();
+          ctx.translate(localX, localY);
+          // Counter-rotate so numerals always stay level to the viewer
+          ctx.rotate(-discAngle);
+
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, 0, Math.PI * 2);
+          ctx.fillStyle = isLume ? '#040609' : p.subDial;
+          ctx.fill();
+          ctx.lineWidth = Math.max(1, size * 0.002);
+          ctx.strokeStyle = isLume ? 'rgba(255,255,255,0.1)' : p.ringBorder;
+          ctx.stroke();
+
+          drawContents(radius);
+          ctx.restore();
+        }
+
+        // Planetary sub-dial layout on the main disc (balanced 3-dial orbital arrangement)
+        // A. Hours Sub-dial (largest orbiting disc, centered slightly below)
+        const hR = discR * 0.41;
+        drawSubDial(0, discR * 0.34, hR, (r) => {
+          for (let h = 1; h <= 12; h++) {
+            const ang = (h / 12) * Math.PI * 2;
+            const nx = Math.sin(ang) * r * 0.75;
+            const ny = -Math.cos(ang) * r * 0.75;
+            ctx.fillStyle = isLume ? p.lumeColor : p.numerals;
+            ctx.font = `600 ${Math.max(10, Math.round(r * 0.21))}px Inter, -apple-system, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (isLume) {
+              ctx.shadowColor = p.lumeGlow;
+              ctx.shadowBlur = 7;
+            }
+            ctx.fillText(String(h), nx, ny);
+            ctx.shadowBlur = 0;
+          }
+          // Hour hand
+          ctx.save();
+          ctx.rotate((hourCont / 12) * Math.PI * 2);
+          drawPointerHand(r * 0.0, r * 0.56, Math.max(4, r * 0.095), isLume ? p.lumeColor : p.handPrimary, glow);
+          ctx.restore();
+
+          // Center cap
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.075, 0, Math.PI * 2);
+          ctx.fillStyle = isLume ? p.lumeColor : p.handAccent;
+          ctx.fill();
+        });
+
+        // B. GMT 24-Hour Sub-dial (upper-left)
+        const gR = discR * 0.27;
+        drawSubDial(-discR * 0.36, -discR * 0.32, gR, (r) => {
+          // Day / Night half-shading
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.92, -Math.PI / 2, Math.PI / 2, false);
+          ctx.fillStyle = isLume ? 'rgba(255,255,255,0.03)' : p.gmtDay;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.92, Math.PI / 2, -Math.PI / 2, false);
+          ctx.fillStyle = isLume ? 'rgba(0,0,0,0.4)' : p.gmtNight;
+          ctx.fill();
+
+          const labels = [24, 6, 12, 18];
+          labels.forEach((val, idx) => {
+            const ang = (idx / 4) * Math.PI * 2;
+            const nx = Math.sin(ang) * r * 0.66;
+            const ny = -Math.cos(ang) * r * 0.66;
+            ctx.fillStyle = isLume ? p.lumeColor : p.numerals;
+            ctx.font = `600 ${Math.max(8, Math.round(r * 0.2))}px Inter, -apple-system, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (isLume) {
+              ctx.shadowColor = p.lumeGlow;
+              ctx.shadowBlur = 6;
+            }
+            ctx.fillText(String(val), nx, ny);
+            ctx.shadowBlur = 0;
+          });
+
+          // GMT hand
+          ctx.save();
+          ctx.rotate((gmtHour24Cont / 24) * Math.PI * 2);
+          drawPointerHand(r * 0.0, r * 0.56, Math.max(3, r * 0.085), isLume ? p.lumeColor : p.handAccent, glow);
+          ctx.restore();
+
+          // Tiny GMT caption
+          ctx.fillStyle = isLume ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.6)';
+          ctx.font = `700 ${Math.max(6, Math.round(r * 0.13))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText('GMT', 0, r * 0.32);
+        });
+
+        // C. Runner / Seconds Sub-dial (upper-right)
+        const sR = discR * 0.24;
+        drawSubDial(discR * 0.38, -discR * 0.32, sR, (r) => {
+          for (let s = 0; s < 60; s += 5) {
+            const ang = (s / 60) * Math.PI * 2;
+            const isCard = s % 15 === 0;
+            ctx.save();
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 0.88);
+            ctx.lineTo(0, -r * (isCard ? 0.68 : 0.77));
+            ctx.strokeStyle = isLume ? p.lumeColor : (isCard ? p.numerals : p.ticks);
+            ctx.lineWidth = isCard ? Math.max(1.8, r * 0.05) : Math.max(1, r * 0.028);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Sweeping runner hand
+          ctx.save();
+          ctx.rotate((secCont / 60) * Math.PI * 2);
+          drawPointerHand(r * 0.0, r * 0.74, Math.max(2.5, r * 0.07), isLume ? p.lumeColor : p.handPrimary, glow);
+          ctx.restore();
+        });
+
+        ctx.restore(); // end main disc rotation
+
+        // Subtle domed sapphire / oil-filled crystal reflection overlay
+        const glassGrad = ctx.createRadialGradient(
+          cx - dialR * 0.28,
+          cy - dialR * 0.32,
+          dialR * 0.05,
+          cx,
+          cy,
+          dialR
+        );
+        glassGrad.addColorStop(0, isLume ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.14)');
+        glassGrad.addColorStop(0.55, 'rgba(255,255,255,0.02)');
+        glassGrad.addColorStop(1, 'rgba(0,0,0,0.22)');
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, dialR, 0, Math.PI * 2);
+        ctx.fillStyle = glassGrad;
+        ctx.fill();
+
+        requestAnimationFrame(drawWatch);
+      }
+
+      window.addEventListener('load', () => {
+        requestAnimationFrame(drawWatch);
+      });
+      // Fallback in case load already fired
+      if (document.readyState === 'complete') {
+        requestAnimationFrame(drawWatch);
+      }
+    })();
+  </script>
+</body>
+</html>
